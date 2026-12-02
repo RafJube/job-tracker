@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, type FormState, type Status } from "@/lib/tracker";
+import {
+  applicationKey,
+  readTableFile,
+  validateApplications,
+  validateTasks,
+} from "@/lib/import";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -50,7 +56,7 @@ function readApplication(formData: FormData) {
       company,
       position,
       status,
-      applied_on: optionalText(formData, "applied_on"),
+      application_date: optionalText(formData, "application_date"),
       notes: optionalText(formData, "notes"),
     },
   } as const;
@@ -135,6 +141,26 @@ export async function deleteApplication(id: string): Promise<FormState> {
   redirect("/applications?deleted=1");
 }
 
+export async function deleteApplications(ids: string[]): Promise<FormState> {
+  if (ids.length === 0) return error("No applications selected.");
+
+  const { supabase, userId } = await getSupabaseAndUserId();
+  if (!userId) return NOT_LOGGED_IN;
+
+  // RLS only lets the user delete their own rows; their tasks are deleted too.
+  const { data, error: dbError } = await supabase
+    .from("applications")
+    .delete()
+    .in("id", ids)
+    .select("id");
+
+  if (dbError) return error(`Could not delete the applications: ${dbError.message}`);
+
+  const count = data?.length ?? 0;
+  revalidateTracker();
+  return success(`${count} application${count === 1 ? "" : "s"} deleted.`);
+}
+
 // ---------------------------------------------------------------------------
 // Tasks
 // ---------------------------------------------------------------------------
@@ -216,4 +242,101 @@ export async function deleteTask(id: string): Promise<FormState> {
 
   revalidateTracker();
   return success("Task deleted.");
+}
+
+// ---------------------------------------------------------------------------
+// Import (CSV / Excel). All or nothing: if any row is invalid, nothing is saved.
+// ---------------------------------------------------------------------------
+
+const MAX_LISTED_ERRORS = 20;
+
+function importErrors(errors: string[]): FormState {
+  const shown = errors.slice(0, MAX_LISTED_ERRORS);
+  if (errors.length > shown.length) shown.push(`…and ${errors.length - shown.length} more.`);
+  return {
+    status: "error",
+    message: `Nothing was imported. Fix ${errors.length === 1 ? "this problem" : "these problems"} and try again:`,
+    details: shown,
+  };
+}
+
+export async function importApplications(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const file = await readTableFile(formData.get("file") as File | null);
+  if (!file.ok) return error(file.error);
+
+  const { values, errors } = validateApplications(file.rows);
+  if (errors.length) return importErrors(errors);
+
+  const { supabase, userId } = await getSupabaseAndUserId();
+  if (!userId) return NOT_LOGGED_IN;
+
+  // One insert = one database statement, so either every row is saved or none.
+  const { error: dbError } = await supabase
+    .from("applications")
+    .insert(values.map((v) => ({ ...v, user_id: userId })));
+
+  if (dbError) return error(`Nothing was imported: ${dbError.message}`);
+
+  revalidateTracker();
+  return success(
+    `${values.length} application${values.length === 1 ? "" : "s"} imported.`,
+  );
+}
+
+export async function importTasks(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const file = await readTableFile(formData.get("file") as File | null);
+  if (!file.ok) return error(file.error);
+
+  const { values, errors } = validateTasks(file.rows);
+  if (errors.length) return importErrors(errors);
+
+  const { supabase, userId } = await getSupabaseAndUserId();
+  if (!userId) return NOT_LOGGED_IN;
+
+  // Match each task to one of the user's applications by company + position.
+  const { data: applications, error: loadError } = await supabase
+    .from("applications")
+    .select("id, company, position");
+  if (loadError) return error(`Could not load your applications: ${loadError.message}`);
+
+  const idsByKey = new Map<string, string[]>();
+  for (const app of applications ?? []) {
+    const key = applicationKey(app.company, app.position);
+    idsByKey.set(key, [...(idsByKey.get(key) ?? []), app.id]);
+  }
+
+  const matchErrors: string[] = [];
+  const rows = values.flatMap((task) => {
+    const ids = idsByKey.get(applicationKey(task.company, task.position)) ?? [];
+    if (ids.length !== 1) {
+      matchErrors.push(
+        ids.length === 0
+          ? `Row ${task.line}: no application "${task.company} — ${task.position}" found. Import or create it first.`
+          : `Row ${task.line}: several applications match "${task.company} — ${task.position}".`,
+      );
+      return [];
+    }
+    return [
+      {
+        application_id: ids[0],
+        user_id: userId,
+        title: task.title,
+        due_date: task.due_date,
+        done: task.done,
+      },
+    ];
+  });
+  if (matchErrors.length) return importErrors(matchErrors);
+
+  const { error: dbError } = await supabase.from("tasks").insert(rows);
+  if (dbError) return error(`Nothing was imported: ${dbError.message}`);
+
+  revalidateTracker();
+  return success(`${rows.length} task${rows.length === 1 ? "" : "s"} imported.`);
 }

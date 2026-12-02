@@ -23,7 +23,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
   const [appResult, tasksResult] = await Promise.all([
     supabase
       .from("applications")
-      .select("id, company, position, status, applied_on, notes, created_at")
+      .select("id, company, position, status, application_date, notes, created_at")
       .eq("id", id)
       .maybeSingle(),
     supabase

@@ -37,7 +37,14 @@ export function ApplicationForm({ action, application, submitLabel }: Props) {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="status">Status</Label>
-          <Select id="status" name="status" defaultValue={application?.status ?? "applied"}>
+          {/* key: remount when the saved status changes, so React's post-submit
+              form reset shows the saved value instead of the first one. */}
+          <Select
+            key={application?.status ?? "new"}
+            id="status"
+            name="status"
+            defaultValue={application?.status ?? "applied"}
+          >
             {STATUSES.map((status) => (
               <option key={status} value={status}>
                 {STATUS_LABELS[status]}
@@ -46,12 +53,12 @@ export function ApplicationForm({ action, application, submitLabel }: Props) {
           </Select>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="applied_on">Application date</Label>
+          <Label htmlFor="application_date">Application date</Label>
           <Input
-            id="applied_on"
-            name="applied_on"
+            id="application_date"
+            name="application_date"
             type="date"
-            defaultValue={application?.applied_on ?? ""}
+            defaultValue={application?.application_date ?? ""}
           />
         </div>
       </div>

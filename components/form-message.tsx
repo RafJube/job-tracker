@@ -5,7 +5,7 @@ export function FormMessage({ state }: { state: FormState }) {
   if (state.status === "idle" || !state.message) return null;
 
   return (
-    <p
+    <div
       role={state.status === "error" ? "alert" : "status"}
       className={cn(
         "rounded-md px-3 py-2 text-sm",
@@ -15,6 +15,13 @@ export function FormMessage({ state }: { state: FormState }) {
       )}
     >
       {state.message}
-    </p>
+      {state.details && state.details.length > 0 && (
+        <ul className="mt-2 list-disc pl-5">
+          {state.details.map((detail, i) => (
+            <li key={i}>{detail}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

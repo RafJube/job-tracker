@@ -1,11 +1,18 @@
-export const STATUSES = ["applied", "interviewing", "offer", "rejected"] as const;
+export const STATUSES = [
+  "applied",
+  "interviewing",
+  "offered",
+  "rejected",
+  "withdrawn",
+] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const STATUS_LABELS: Record<Status, string> = {
   applied: "Applied",
   interviewing: "Interviewing",
-  offer: "Offer",
+  offered: "Offered",
   rejected: "Rejected",
+  withdrawn: "Withdrawn",
 };
 
 export type Application = {
@@ -13,7 +20,7 @@ export type Application = {
   company: string;
   position: string;
   status: Status;
-  applied_on: string | null;
+  application_date: string | null;
   notes: string | null;
   created_at: string;
 };
@@ -30,6 +37,8 @@ export type Task = {
 export type FormState = {
   status: "idle" | "success" | "error";
   message: string;
+  /** Optional list shown under the message (e.g. import errors per row). */
+  details?: string[];
 };
 
 export const initialFormState: FormState = { status: "idle", message: "" };

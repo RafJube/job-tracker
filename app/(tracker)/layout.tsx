@@ -18,6 +18,9 @@ export default function TrackerLayout({ children }: { children: React.ReactNode 
             <Link href="/tasks" className="hover:underline">
               Tasks
             </Link>
+            <Link href="/import" className="hover:underline">
+              Import
+            </Link>
           </div>
           <Suspense>
             <AuthButton />
