@@ -1,110 +1,175 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Job Tracker
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+Une petite application web pour suivre vos candidatures et les tâches qui vont avec.
+Chaque utilisateur crée un compte avec un e-mail et un mot de passe, et ne voit jamais que ses propres données.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+Construite à partir du [starter officiel Next.js + Supabase](https://github.com/vercel/next.js/tree/canary/examples/with-supabase).
 
-## Features
+## Fonctionnalités
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+- **Comptes** : inscription, connexion, déconnexion et réinitialisation du mot de passe (e-mail + mot de passe, via Supabase Auth).
+- **Candidatures** : créer, consulter, modifier et supprimer des candidatures, avec pour chacune l'entreprise,
+  le poste, le statut (`applied`, `interviewing`, `offered`, `rejected`, `withdrawn`), la date de candidature et des notes.
+- **Tri** : trier la liste des candidatures par nom (A–Z), par date de création ou par date de dernière modification.
+- **Suppression en masse** : cocher plusieurs candidatures (ou « Select all ») et les supprimer en une fois.
+- **Tâches** : chaque candidature a ses propres tâches, avec un titre, une date d'échéance et un état fait / pas fait.
+  On les ajoute, modifie, coche et supprime depuis la page de la candidature, ou on les retrouve toutes sur la page **Tasks**.
+- **Import CSV ou Excel** : importer un fichier `.csv` ou `.xlsx` de candidatures ou de tâches depuis la page **Import**.
+  Chaque ligne est vérifiée d'abord : si une seule ligne est invalide, rien n'est importé et les erreurs sont listées
+  avec leur numéro de ligne.
+- **Messages clairs** : chaque formulaire affiche un message quand l'enregistrement réussit ou échoue.
+- **Données par utilisateur** : la Row Level Security de Supabase garantit qu'un utilisateur ne peut lire et
+  modifier que ses propres lignes.
 
-## Demo
+## Stack technique
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+| Couche | Technologie |
+| --- | --- |
+| Framework | [Next.js](https://nextjs.org) 16 (App Router, Server Components, Server Actions, Cache Components) |
+| Interface | React 19, [Tailwind CSS](https://tailwindcss.com) 3, composants [shadcn/ui](https://ui.shadcn.com) (Radix UI), icônes lucide-react |
+| Backend | [Supabase](https://supabase.com) : base Postgres, Auth, Row Level Security |
+| Client Supabase | `@supabase/ssr` + `@supabase/supabase-js` (sessions par cookies) |
+| Import de fichiers | [`papaparse`](https://www.papaparse.com) (CSV) et [`read-excel-file`](https://www.npmjs.com/package/read-excel-file) (`.xlsx`) |
+| Langage | TypeScript |
 
-## Deploy to Vercel
+## Structure du projet
 
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+```
+app/
+  (tracker)/                 Pages réservées aux utilisateurs connectés, avec la barre de navigation
+    applications/            Liste (tri + suppression en masse) et formulaire d'ajout
+    applications/[id]/       Une candidature : modification, suppression, gestion de ses tâches
+    tasks/                   Toutes les tâches, toutes candidatures confondues
+    import/                  Import CSV / Excel
+    actions.ts               Server Actions : création, modification, suppression, import
+  auth/                      Connexion, inscription, mot de passe oublié (issus du starter)
+  protected/                 Page post-connexion du starter, redirige vers /applications
+components/                  Formulaires, listes et composants shadcn/ui (components/ui)
+lib/
+  supabase/                  Clients Supabase pour le serveur, le navigateur et le proxy
+  tracker.ts                 Types partagés, statuts, formatage des dates
+  import.ts                  Lecture et vérification des fichiers CSV / Excel
+proxy.ts                     Rafraîchit la session et renvoie les visiteurs non connectés vers /auth/login
+supabase/
+  migrations/                Scripts SQL de mise en place de la base (à exécuter dans l'ordre)
+  seed/                      Fichiers CSV d'exemple à importer
 ```
 
+## Installation (à partir d'un clone)
+
+### 1. Prérequis
+
+- [Node.js](https://nodejs.org) 20.9 ou plus récent (22 LTS recommandé) et npm
+- Un compte [Supabase](https://supabase.com) (gratuit)
+
+### 2. Installer les dépendances
+
+```bash
+git clone <url-de-votre-repo> job-tracker
+cd job-tracker
+npm install
+```
+
+### 3. Créer un projet Supabase
+
+Dans le [dashboard Supabase](https://supabase.com/dashboard), créez un nouveau projet et attendez la fin de son initialisation.
+
+### 4. Renseigner les variables d'environnement
+
+Copiez le fichier d'exemple :
+
+```bash
+cp .env.example .env.local
+```
+
+Puis complétez `.env.local` :
+
+| Variable | Où la trouver |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → Data API → **Project URL** (de la forme `https://<project-ref>.supabase.co`) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → **Publishable key** (commence par `sb_publishable_`). Une ancienne clé **anon** fonctionne aussi. |
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://votre-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_votre-cle
+```
+
+> [!WARNING]
+> Utilisez la clé **publishable**, jamais la clé **secrète** (`sb_secret_…`). Les variables qui commencent par
+> `NEXT_PUBLIC_` sont envoyées au navigateur, et Supabase y refuse les clés secrètes
+> (« Forbidden use of secret API key in browser »). La clé secrète contourne toutes les règles de sécurité.
+
+`.env.local` est ignoré par git : ne le commitez jamais.
+
+### 5. Exécuter les migrations SQL
+
+Le schéma de la base se trouve dans `supabase/migrations/`. Exécutez **tous les fichiers, dans l'ordre**, dans le SQL Editor de Supabase :
+
+| Fichier | Rôle |
+| --- | --- |
+| `001_initial_schema.sql` | Crée les tables `applications` et `tasks` et leurs règles de Row Level Security |
+| `002_grant_table_access.sql` | Donne accès aux tables aux utilisateurs connectés (nécessaire sur les projets Supabase récents, sinon erreur « permission denied for table … ») |
+| `003_update_statuses_and_date_column.sql` | Ajoute les statuts `offered` / `withdrawn` et renomme la colonne de date en `application_date` |
+| `004_applications_updated_at.sql` | Ajoute `updated_at`, mise à jour automatiquement par un trigger (utilisée par le tri « dernière modification ») |
+
+Pour chaque fichier :
+
+1. Dans votre projet, ouvrez **SQL Editor** → **New query**.
+2. Collez **tout** le contenu du fichier.
+3. Cliquez sur **Run** et vérifiez que le message **Success** s'affiche.
+
+Pour vérifier le résultat, ouvrez **Table Editor** : `applications` et `tasks` doivent apparaître dans le schéma `public`.
+
 > [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+> N'exécutez chaque fichier qu'une seule fois. Relancer `001` échoue avec « relation already exists » :
+> cela veut simplement dire qu'il a déjà été appliqué.
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+### 6. Vérifier les réglages d'authentification
 
-5. You can now run the Next.js local development server:
+Supabase envoie un e-mail de confirmation à chaque inscription. Dans **Authentication → URL Configuration**,
+vérifiez que la **Site URL** est `http://localhost:3000` en développement local, pour que le lien de cet e-mail
+ramène vers votre application locale.
 
-   ```bash
-   npm run dev
-   ```
+### 7. Lancer l'application
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+```bash
+npm run dev
+```
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+Ouvrez [http://localhost:3000/auth/sign-up](http://localhost:3000/auth/sign-up), créez un compte,
+confirmez-le depuis l'e-mail reçu, puis connectez-vous. Vous arrivez sur la page **Applications**.
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+## Importer des données
 
-## Feedback and issues
+Sur la page **Import**, importez un fichier `.csv` ou `.xlsx` (première feuille uniquement, 2 Mo et 500 lignes maximum) avec une ligne d'en-tête.
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+**Candidatures** — colonnes : `company` (obligatoire), `position` (obligatoire), `status` (vide = `applied`),
+`application_date` (`AAAA-MM-JJ`), `notes`.
 
-## More Supabase examples
+**Tâches** — colonnes : `company` et `position` (obligatoires, utilisées ensemble pour retrouver la candidature
+correspondante, qui doit déjà exister), `title` (obligatoire), `due_date` (`AAAA-MM-JJ`), `done` (`true`/`false`,
+`yes`/`no` ou `1`/`0` ; vide = pas fait).
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+Fichiers d'exemple : [`supabase/seed/applications_sample.csv`](supabase/seed/applications_sample.csv) et
+[`supabase/seed/tasks_sample.csv`](supabase/seed/tasks_sample.csv). Importez d'abord les candidatures, puis les tâches.
+
+L'import ne détecte pas les doublons : importer deux fois le même fichier crée les lignes deux fois.
+
+## Scripts
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Lance le serveur de développement sur http://localhost:3000 |
+| `npm run build` | Compile l'application pour la production |
+| `npm start` | Lance la version compilée |
+| `npm run lint` | Lance ESLint |
+
+## Dépannage
+
+| Message | Cause et solution |
+| --- | --- |
+| `Could not find the table 'public.applications' in the schema cache` | Les migrations n'ont pas été exécutées, ou l'ont été dans un autre projet Supabase. Vérifiez l'identifiant du projet dans l'URL et exécutez-les dans ce projet. |
+| `permission denied for table applications` | La migration `002_grant_table_access.sql` manque. Exécutez-la. |
+| `column applications.updated_at does not exist` (lors du tri par modification) | Exécutez la migration `004_applications_updated_at.sql`. |
+| `Forbidden use of secret API key in browser` | `.env.local` contient la clé secrète. Remplacez-la par la clé publishable et relancez `npm run dev`. |
+| Les modifications de `.env.local` sont sans effet | Relancez `npm run dev` : les variables d'environnement ne sont lues qu'au démarrage. |
