@@ -8,7 +8,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { FormMessage } from "@/components/form-message";
 import { TaskForm } from "@/components/task-form";
 import { deleteTask, setTaskDone, updateTask } from "@/app/(tracker)/actions";
-import { formatDate, initialFormState, type Task } from "@/lib/tracker";
+import { formatDate, formatTimestamp, initialFormState, type Task } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -59,6 +59,12 @@ export function TaskItem({ task, application }: Props) {
                   {application.company} — {application.position}
                 </Link>
               </>
+            )}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {t("createdOn", { date: formatTimestamp(task.created_at, locale) })}
+            {task.updated_at && (
+              <> · {t("updatedOn", { date: formatTimestamp(task.updated_at, locale) })}</>
             )}
           </p>
         </div>

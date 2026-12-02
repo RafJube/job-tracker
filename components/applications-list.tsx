@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormMessage } from "@/components/form-message";
 import { StatusBadge } from "@/components/status-badge";
 import { deleteApplications } from "@/app/(tracker)/actions";
-import { formatDate, initialFormState, type Application } from "@/lib/tracker";
+import { formatDate, formatTimestamp, initialFormState, type Application } from "@/lib/tracker";
 import { useLocale, useTranslations } from "next-intl";
 
 export function ApplicationsList({ applications }: { applications: Application[] }) {
@@ -94,6 +94,12 @@ export function ApplicationsList({ applications }: { applications: Application[]
               <div>
                 <p className="font-medium">{app.company}</p>
                 <p className="text-sm text-muted-foreground">{app.position}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t("createdOn", { date: formatTimestamp(app.created_at, locale) })}
+                  {app.updated_at && (
+                    <> · {t("updatedOn", { date: formatTimestamp(app.updated_at, locale) })}</>
+                  )}
+                </p>
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <span className="text-muted-foreground">

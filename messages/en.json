@@ -12,13 +12,22 @@
     "close": "Close",
     "language": "Language"
   },
+  "sort": {
+    "sortBy": "Sort by:",
+    "sortedAsc": "ascending",
+    "sortedDesc": "descending",
+    "sortAscTitle": "Sort ascending",
+    "sortDescTitle": "Sort descending"
+  },
   "nav": {
     "brand": "Job Tracker",
+    "dashboard": "Dashboard",
     "applications": "Applications",
     "tasks": "Tasks",
     "import": "Import"
   },
   "theme": {
+    "toggle": "Change theme",
     "light": "Light",
     "dark": "Dark",
     "system": "System"
@@ -30,15 +39,37 @@
     "rejected": "Rejected",
     "withdrawn": "Withdrawn"
   },
+  "dashboard": {
+    "title": "Dashboard",
+    "loadError": "Could not load statistics: {message}",
+    "empty": "No statistics yet: you have no applications.",
+    "emptyAdd": "Add an application",
+    "emptyImport": "Import a file",
+    "total": "Applications",
+    "active": "In progress",
+    "activeHint": "Applied + interviewing",
+    "responseRate": "Response rate",
+    "responseRateHint": "Interviews, offers and rejections, excluding withdrawn (current status)",
+    "offers": "Offers",
+    "overdue": "Overdue tasks",
+    "upcoming": "Due within 7 days",
+    "upcomingHint": "Open tasks due in the next 7 days",
+    "byStatus": "Applications by status",
+    "perWeek": "Applications per week (last 12 weeks)",
+    "weekTooltip": "Week of {date}: {count, plural, =0 {no applications} one {# application} other {# applications}}",
+    "undated": "{count, plural, one {# application without a date is} other {# applications without a date are}} not shown in this chart.",
+    "tasksTitle": "Tasks to watch",
+    "noOverdue": "No overdue tasks.",
+    "noUpcoming": "Nothing due this week."
+  },
   "applications": {
     "title": "Applications",
     "empty": "No applications yet. Add your first one below.",
     "loadError": "Could not load applications: {message}",
     "deleted": "Application deleted.",
-    "sortBy": "Sort by:",
-    "sortName": "Name (A–Z)",
-    "sortCreated": "Created (newest)",
-    "sortUpdated": "Updated (newest)",
+    "sortName": "Name",
+    "sortCreated": "Created",
+    "sortUpdated": "Updated",
     "selectAll": "Select all",
     "selectAllAria": "Select all applications",
     "selectOneAria": "Select {name}",
@@ -46,6 +77,8 @@
     "deleteSelected": "Delete selected ({count})",
     "confirmBulkDelete": "Delete {count, plural, one {# application} other {# applications}} and all their tasks? This cannot be undone.",
     "appliedOn": "Applied {date}",
+    "createdOn": "Created {date}",
+    "updatedOn": "updated {date}",
     "addTitle": "Add an application",
     "addSubmit": "Add application"
   },
@@ -74,6 +107,8 @@
   },
   "task": {
     "due": "Due {date}",
+    "createdOn": "Created {date}",
+    "updatedOn": "updated {date}",
     "markDone": "Mark as done",
     "markNotDone": "Mark as not done",
     "confirmDelete": "Delete the task \"{title}\"?",
@@ -82,6 +117,10 @@
   "tasks": {
     "title": "Tasks",
     "empty": "No tasks yet. Open an application to add a task to it.",
+    "sortTitle": "Title",
+    "sortDue": "Due date",
+    "sortCreated": "Created",
+    "sortUpdated": "Updated",
     "loadError": "Could not load tasks: {message}"
   },
   "import": {

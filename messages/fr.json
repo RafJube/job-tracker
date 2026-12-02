@@ -12,13 +12,22 @@
     "close": "Fermer",
     "language": "Langue"
   },
+  "sort": {
+    "sortBy": "Trier par :",
+    "sortedAsc": "tri croissant",
+    "sortedDesc": "tri décroissant",
+    "sortAscTitle": "Trier par ordre croissant",
+    "sortDescTitle": "Trier par ordre décroissant"
+  },
   "nav": {
     "brand": "Job Tracker",
+    "dashboard": "Tableau de bord",
     "applications": "Candidatures",
     "tasks": "Tâches",
     "import": "Import"
   },
   "theme": {
+    "toggle": "Changer de thème",
     "light": "Clair",
     "dark": "Sombre",
     "system": "Système"
@@ -30,15 +39,37 @@
     "rejected": "Refusé",
     "withdrawn": "Retiré"
   },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "loadError": "Impossible de charger les statistiques : {message}",
+    "empty": "Pas encore de statistiques : aucune candidature.",
+    "emptyAdd": "Ajouter une candidature",
+    "emptyImport": "Importer un fichier",
+    "total": "Candidatures",
+    "active": "En cours",
+    "activeHint": "Postulé + entretiens",
+    "responseRate": "Taux de réponse",
+    "responseRateHint": "Entretiens, offres et refus, hors retirées (statut actuel)",
+    "offers": "Offres reçues",
+    "overdue": "Tâches en retard",
+    "upcoming": "À faire sous 7 jours",
+    "upcomingHint": "Tâches non faites, échéance dans les 7 jours",
+    "byStatus": "Répartition par statut",
+    "perWeek": "Candidatures par semaine (12 dernières semaines)",
+    "weekTooltip": "Semaine du {date} : {count, plural, =0 {aucune candidature} one {# candidature} other {# candidatures}}",
+    "undated": "{count, plural, one {# candidature sans date n’apparaît pas} other {# candidatures sans date n’apparaissent pas}} dans ce graphique.",
+    "tasksTitle": "Tâches à surveiller",
+    "noOverdue": "Aucune tâche en retard.",
+    "noUpcoming": "Rien de prévu cette semaine."
+  },
   "applications": {
     "title": "Candidatures",
     "empty": "Aucune candidature pour l’instant. Ajoutez la première ci-dessous.",
     "loadError": "Impossible de charger les candidatures : {message}",
     "deleted": "Candidature supprimée.",
-    "sortBy": "Trier par :",
-    "sortName": "Nom (A–Z)",
-    "sortCreated": "Création (récentes)",
-    "sortUpdated": "Modification (récentes)",
+    "sortName": "Nom",
+    "sortCreated": "Création",
+    "sortUpdated": "Modification",
     "selectAll": "Tout sélectionner",
     "selectAllAria": "Sélectionner toutes les candidatures",
     "selectOneAria": "Sélectionner {name}",
@@ -46,6 +77,8 @@
     "deleteSelected": "Supprimer la sélection ({count})",
     "confirmBulkDelete": "Supprimer {count, plural, one {# candidature} other {# candidatures}} et toutes leurs tâches ? Cette action est définitive.",
     "appliedOn": "Candidature : {date}",
+    "createdOn": "Créée le {date}",
+    "updatedOn": "modifiée le {date}",
     "addTitle": "Ajouter une candidature",
     "addSubmit": "Ajouter la candidature"
   },
@@ -74,6 +107,8 @@
   },
   "task": {
     "due": "Échéance : {date}",
+    "createdOn": "Créée le {date}",
+    "updatedOn": "modifiée le {date}",
     "markDone": "Marquer comme faite",
     "markNotDone": "Marquer comme à faire",
     "confirmDelete": "Supprimer la tâche « {title} » ?",
@@ -82,6 +117,10 @@
   "tasks": {
     "title": "Tâches",
     "empty": "Aucune tâche pour l’instant. Ouvrez une candidature pour lui ajouter une tâche.",
+    "sortTitle": "Titre",
+    "sortDue": "Échéance",
+    "sortCreated": "Création",
+    "sortUpdated": "Modification",
     "loadError": "Impossible de charger les tâches : {message}"
   },
   "import": {

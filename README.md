@@ -10,7 +10,14 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
 - **Comptes** : inscription, connexion, déconnexion et réinitialisation du mot de passe (e-mail + mot de passe, via Supabase Auth).
 - **Candidatures** : créer, consulter, modifier et supprimer des candidatures, avec pour chacune l'entreprise,
   le poste, le statut (`applied`, `interviewing`, `offered`, `rejected`, `withdrawn`), la date de candidature et des notes.
-- **Tri** : trier la liste des candidatures par nom (A–Z), par date de création ou par date de dernière modification.
+- **Tableau de bord** : indicateurs clés (nombre de candidatures, en cours, taux de réponse, offres,
+  tâches en retard ou à faire sous 7 jours), répartition par statut, candidatures par semaine sur 12 semaines
+  et liste des tâches à surveiller. Les indicateurs se basent sur le statut **actuel** : l'historique des
+  changements de statut n'est pas enregistré.
+- **Tri** : trier la liste des candidatures par nom, par date de création ou par date de dernière modification.
+  Un premier clic trie par ordre croissant, un second par ordre décroissant (flèche sur le tri actif).
+  La page **Tâches** a le même système : par titre, par échéance, par date de création ou de modification
+  (les tâches à faire restent toujours avant les tâches faites).
 - **Suppression en masse** : cocher plusieurs candidatures (ou « Select all ») et les supprimer en une fois.
 - **Tâches** : chaque candidature a ses propres tâches, avec un titre, une date d'échéance et un état fait / pas fait.
   On les ajoute, modifie, coche et supprime depuis la page de la candidature, ou on les retrouve toutes sur la page **Tasks**.
@@ -40,19 +47,21 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
 ```
 app/
   (tracker)/                 Pages réservées aux utilisateurs connectés, avec la barre de navigation
+    dashboard/               Tableau de bord : indicateurs et graphiques
     applications/            Liste (tri + suppression en masse) et formulaire d'ajout
     applications/[id]/       Une candidature : modification, suppression, gestion de ses tâches
     tasks/                   Toutes les tâches, toutes candidatures confondues
     import/                  Import CSV / Excel
     actions.ts               Server Actions : création, modification, suppression, import
   auth/                      Connexion, inscription, mot de passe oublié (issus du starter)
-  protected/                 Page post-connexion du starter, redirige vers /applications
-  page.tsx                   La page d'accueil redirige vers /applications
+  protected/                 Page post-connexion du starter, redirige vers /dashboard
+  page.tsx                   La page d'accueil redirige vers /dashboard
 components/                  Formulaires, listes et composants shadcn/ui (components/ui)
 lib/
   supabase/                  Clients Supabase pour le serveur, le navigateur et le proxy
   tracker.ts                 Types partagés, statuts, formatage des dates
   import.ts                  Lecture et vérification des fichiers CSV / Excel
+  stats.ts                   Calcul des indicateurs du tableau de bord
   auth-errors.ts             Traduction des erreurs renvoyées par Supabase Auth
 i18n/
   config.ts                  Langues disponibles, langue par défaut, nom du cookie
@@ -122,6 +131,7 @@ Le schéma de la base se trouve dans `supabase/migrations/`. Exécutez **tous le
 | `002_grant_table_access.sql` | Donne accès aux tables aux utilisateurs connectés (nécessaire sur les projets Supabase récents, sinon erreur « permission denied for table … ») |
 | `003_update_statuses_and_date_column.sql` | Ajoute les statuts `offered` / `withdrawn` et renomme la colonne de date en `application_date` |
 | `004_applications_updated_at.sql` | Ajoute `updated_at`, mise à jour automatiquement par un trigger (utilisée par le tri « dernière modification ») |
+| `005_tasks_updated_at.sql` | Même chose pour les tâches (tri « Modification » de la page Tâches). À exécuter après `004` |
 
 Pour chaque fichier :
 
@@ -148,7 +158,7 @@ npm run dev
 ```
 
 Ouvrez [http://localhost:3000/auth/sign-up](http://localhost:3000/auth/sign-up), créez un compte,
-confirmez-le depuis l'e-mail reçu, puis connectez-vous. Vous arrivez sur la page **Applications**.
+confirmez-le depuis l'e-mail reçu, puis connectez-vous. Vous arrivez sur le **tableau de bord**.
 
 ## Langues et traductions
 
@@ -211,6 +221,7 @@ L'import ne détecte pas les doublons : importer deux fois le même fichier cré
 | `Could not find the table 'public.applications' in the schema cache` | Les migrations n'ont pas été exécutées, ou l'ont été dans un autre projet Supabase. Vérifiez l'identifiant du projet dans l'URL et exécutez-les dans ce projet. |
 | `permission denied for table applications` | La migration `002_grant_table_access.sql` manque. Exécutez-la. |
 | `column applications.updated_at does not exist` (lors du tri par modification) | Exécutez la migration `004_applications_updated_at.sql`. |
+| `column tasks.updated_at does not exist` (tri « Modification » des tâches) | Exécutez la migration `005_tasks_updated_at.sql`. |
 | `Forbidden use of secret API key in browser` | `.env.local` contient la clé secrète. Remplacez-la par la clé publishable et relancez `npm run dev`. |
 | Un texte s'affiche sous la forme `section.cle` | La clé manque dans `messages/<langue>.json`. Ajoutez-la. |
 | Les modifications de `.env.local` sont sans effet | Relancez `npm run dev` : les variables d'environnement ne sont lues qu'au démarrage. |

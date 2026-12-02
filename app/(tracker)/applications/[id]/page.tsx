@@ -31,7 +31,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
       .maybeSingle(),
     supabase
       .from("tasks")
-      .select("id, application_id, title, due_date, done, created_at")
+      .select("id, application_id, title, due_date, done, created_at, updated_at")
       .eq("application_id", id)
       .order("done")
       .order("due_date", { ascending: true, nullsFirst: false })

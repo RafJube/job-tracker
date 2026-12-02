@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -7,43 +6,31 @@ import { ApplicationForm } from "@/components/application-form";
 import { FormMessage } from "@/components/form-message";
 import { ApplicationsList as SelectableApplicationsList } from "@/components/applications-list";
 import { createApplication } from "../actions";
+import { SortBar, parseSort, type SortDir } from "@/components/sort-bar";
 import type { Application } from "@/lib/tracker";
-import { cn } from "@/lib/utils";
 
-type SearchParams = Promise<{ deleted?: string; sort?: string }>;
+type SearchParams = Promise<{ deleted?: string; sort?: string; dir?: string }>;
 
 // labelKey refers to a message in the "applications" section of messages/<language>.json.
 const SORTS = {
-  name: { labelKey: "sortName", column: "company", ascending: true },
-  created: { labelKey: "sortCreated", column: "created_at", ascending: false },
-  updated: { labelKey: "sortUpdated", column: "updated_at", ascending: false },
+  name: { labelKey: "sortName", column: "company" },
+  created: { labelKey: "sortCreated", column: "created_at" },
+  updated: { labelKey: "sortUpdated", column: "updated_at" },
 } as const;
 type SortKey = keyof typeof SORTS;
-const DEFAULT_SORT: SortKey = "created";
+const SORT_KEYS = Object.keys(SORTS) as SortKey[];
+// With no sort in the URL: newest applications first.
+const DEFAULT_SORT = { key: "created", dir: "desc" } as const;
 
-function toSortKey(value: string | undefined): SortKey {
-  return value && value in SORTS ? (value as SortKey) : DEFAULT_SORT;
-}
-
-function SortBar({ active }: { active: SortKey }) {
+function ApplicationsSortBar({ active, dir }: { active: SortKey; dir: SortDir }) {
   const t = useTranslations("applications");
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">{t("sortBy")}</span>
-      {(Object.keys(SORTS) as SortKey[]).map((key) => (
-        <Link
-          key={key}
-          href={`/applications?sort=${key}`}
-          aria-current={key === active ? "true" : undefined}
-          className={cn(
-            "rounded-md border px-3 py-1",
-            key === active ? "bg-foreground text-background" : "hover:bg-accent",
-          )}
-        >
-          {t(SORTS[key].labelKey)}
-        </Link>
-      ))}
-    </div>
+    <SortBar
+      basePath="/applications"
+      options={SORT_KEYS.map((key) => ({ key, label: t(SORTS[key].labelKey) }))}
+      active={active}
+      dir={dir}
+    />
   );
 }
 
@@ -55,14 +42,14 @@ async function DeletedNotice({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function SortedApplications({ searchParams }: { searchParams: SearchParams }) {
-  const sortKey = toSortKey((await searchParams).sort);
-  const sort = SORTS[sortKey];
+  const { key: sortKey, dir } = parseSort(await searchParams, SORT_KEYS, DEFAULT_SORT);
+  const column = SORTS[sortKey].column;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("applications")
-    .select("id, company, position, status, application_date, notes, created_at")
-    .order(sort.column, { ascending: sort.ascending })
+    .select("id, company, position, status, application_date, notes, created_at, updated_at")
+    .order(column, { ascending: dir === "asc" })
     // Tie-breakers so the order is stable.
     .order("position", { ascending: true })
     .order("created_at", { ascending: false });
@@ -80,7 +67,7 @@ async function SortedApplications({ searchParams }: { searchParams: SearchParams
 
   return (
     <>
-      <SortBar active={sortKey} />
+      <ApplicationsSortBar active={sortKey} dir={dir} />
       <SelectableApplicationsList applications={applications} />
     </>
   );
