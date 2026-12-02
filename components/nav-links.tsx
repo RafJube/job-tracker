@@ -9,7 +9,6 @@ const LINKS = [
   { href: "/dashboard", key: "dashboard" },
   { href: "/applications", key: "applications" },
   { href: "/tasks", key: "tasks" },
-  { href: "/import", key: "import" },
 ] as const;
 
 /** Navigation links; the current section (including sub-pages like /applications/[id]) is highlighted. */

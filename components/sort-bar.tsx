@@ -1,22 +1,8 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { nextSortDir, type SortDir } from "@/lib/sort";
 import { cn } from "@/lib/utils";
-
-export type SortDir = "asc" | "desc";
-
-/**
- * Reads ?sort=…&dir=… from the URL. Unknown or missing sort → the page's default.
- * A sort given without a direction is ascending.
- */
-export function parseSort<K extends string>(
-  params: { sort?: string; dir?: string },
-  keys: readonly K[],
-  fallback: { key: K; dir: SortDir },
-): { key: K; dir: SortDir } {
-  if (!params.sort || !keys.includes(params.sort as K)) return fallback;
-  return { key: params.sort as K, dir: params.dir === "desc" ? "desc" : "asc" };
-}
 
 /**
  * Sort buttons. First click on a sort: ascending. Clicking the active sort again flips the direction.
@@ -41,7 +27,7 @@ export function SortBar<K extends string>({
       <span className="text-muted-foreground">{t("sortBy")}</span>
       {options.map(({ key, label }) => {
         const isActive = key === active;
-        const nextDir: SortDir = isActive && dir === "asc" ? "desc" : "asc";
+        const nextDir = nextSortDir(isActive, dir);
         return (
           <Link
             key={key}

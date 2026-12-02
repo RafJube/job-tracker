@@ -90,10 +90,6 @@ async function Dashboard() {
         {t("empty")}{" "}
         <Link href="/applications" className="underline">
           {t("emptyAdd")}
-        </Link>{" "}
-        ·{" "}
-        <Link href="/import" className="underline">
-          {t("emptyImport")}
         </Link>
       </p>
     );

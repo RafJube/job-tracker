@@ -3,7 +3,9 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { FormMessage } from "@/components/form-message";
-import { SortBar, parseSort, type SortDir } from "@/components/sort-bar";
+import { CsvImport } from "@/components/csv-import";
+import { SortBar } from "@/components/sort-bar";
+import { parseSort, type SortDir } from "@/lib/sort";
 import { TaskItem } from "@/components/task-item";
 import type { Task } from "@/lib/tracker";
 
@@ -85,6 +87,7 @@ export default function TasksPage({ searchParams }: { searchParams: SearchParams
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <CsvImport kind="tasks" />
       <Suspense fallback={<p className="text-muted-foreground">{tCommon("loading")}</p>}>
         <TasksList searchParams={searchParams} />
       </Suspense>

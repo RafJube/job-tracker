@@ -21,9 +21,10 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
 - **Suppression en masse** : cocher plusieurs candidatures (ou « Select all ») et les supprimer en une fois.
 - **Tâches** : chaque candidature a ses propres tâches, avec un titre, une date d'échéance et un état fait / pas fait.
   On les ajoute, modifie, coche et supprime depuis la page de la candidature, ou on les retrouve toutes sur la page **Tasks**.
-- **Import CSV ou Excel** : importer un fichier `.csv` ou `.xlsx` de candidatures ou de tâches depuis la page **Import**.
-  Chaque ligne est vérifiée d'abord : si une seule ligne est invalide, rien n'est importé et les erreurs sont listées
-  avec leur numéro de ligne.
+- **Import CSV** : un bouton « Importer un CSV » sur les pages Candidatures et Tâches. Le fichier est vérifié
+  dans le navigateur et un aperçu des lignes valides s'affiche ; rien n'est enregistré avant la confirmation.
+  Après l'import, un résumé indique combien de lignes ont été importées et combien ont été ignorées
+  (invalides, doublons, tâches sans candidature correspondante).
 - **Messages clairs** : chaque formulaire affiche un message quand l'enregistrement réussit ou échoue.
 - **Plusieurs langues** : interface en français et en anglais, avec un sélecteur de langue dans la barre de
   navigation et sur les pages de connexion. Au premier passage, la langue du navigateur est utilisée.
@@ -39,8 +40,9 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
 | Backend | [Supabase](https://supabase.com) : base Postgres, Auth, Row Level Security |
 | Client Supabase | `@supabase/ssr` + `@supabase/supabase-js` (sessions par cookies) |
 | Traductions | [`next-intl`](https://next-intl.dev) (langue mémorisée dans un cookie, URL inchangées) |
-| Import de fichiers | [`papaparse`](https://www.papaparse.com) (CSV) et [`read-excel-file`](https://www.npmjs.com/package/read-excel-file) (`.xlsx`) |
+| Import CSV | [`papaparse`](https://www.papaparse.com) |
 | Langage | TypeScript |
+| Tests | [Vitest](https://vitest.dev) (tests unitaires de `lib/`) |
 
 ## Structure du projet
 
@@ -51,8 +53,7 @@ app/
     applications/            Liste (tri + suppression en masse) et formulaire d'ajout
     applications/[id]/       Une candidature : modification, suppression, gestion de ses tâches
     tasks/                   Toutes les tâches, toutes candidatures confondues
-    import/                  Import CSV / Excel
-    actions.ts               Server Actions : création, modification, suppression, import
+    actions.ts               Server Actions : création, modification, suppression, import CSV
   auth/                      Connexion, inscription, mot de passe oublié (issus du starter)
   protected/                 Page post-connexion du starter, redirige vers /dashboard
   page.tsx                   La page d'accueil redirige vers /dashboard
@@ -60,8 +61,10 @@ components/                  Formulaires, listes et composants shadcn/ui (compon
 lib/
   supabase/                  Clients Supabase pour le serveur, le navigateur et le proxy
   tracker.ts                 Types partagés, statuts, formatage des dates
-  import.ts                  Lecture et vérification des fichiers CSV / Excel
   stats.ts                   Calcul des indicateurs du tableau de bord
+  sort.ts                    Lecture du tri dans l'URL (pages Candidatures et Tâches)
+  csv-import.ts              Import CSV : lecture du fichier, vérification des lignes, doublons
+  *.test.ts                  Tests unitaires (Vitest)
   auth-errors.ts             Traduction des erreurs renvoyées par Supabase Auth
 i18n/
   config.ts                  Langues disponibles, langue par défaut, nom du cookie
@@ -169,11 +172,11 @@ L'interface est disponible en **français** (langue par défaut) et en **anglais
 3. sinon, le français.
 
 Tous les textes se trouvent dans `messages/fr.json` et `messages/en.json`, regroupés par écran
-(`applications`, `tasks`, `import`, `auth`…). Les messages utilisent le format ICU, par exemple
-`{count, plural, one {# tâche importée} other {# tâches importées}}` pour les pluriels.
+(`applications`, `tasks`, `dashboard`, `auth`…). Les messages utilisent le format ICU, par exemple
+`{count, plural, one {# candidature supprimée} other {# candidatures supprimées}}` pour les pluriels.
 
-Ce qui n'est **pas** traduit, volontairement : les valeurs enregistrées en base (statuts `applied`, `offered`…),
-les noms de colonnes des fichiers d'import, et le contenu saisi par les utilisateurs.
+Ce qui n'est **pas** traduit, volontairement : les valeurs enregistrées en base (statuts `applied`, `offered`…)
+et le contenu saisi par les utilisateurs.
 
 ### Ajouter une langue
 
@@ -191,19 +194,29 @@ Les deux fichiers doivent avoir exactement les mêmes clés : une clé manquante
 
 ## Importer des données
 
-Sur la page **Import**, importez un fichier `.csv` ou `.xlsx` (première feuille uniquement, 2 Mo et 500 lignes maximum) avec une ligne d'en-tête.
+Sur la page **Candidatures** ou **Tâches**, cliquez sur **Importer un CSV** et choisissez un fichier `.csv`
+(2 Mo et 500 lignes maximum, avec une ligne d'en-tête). Les noms de colonnes restent en anglais.
 
-**Candidatures** — colonnes : `company` (obligatoire), `position` (obligatoire), `status` (vide = `applied`),
-`application_date` (`AAAA-MM-JJ`), `notes`.
+**Candidatures** — colonnes : `company`, `position`, `status` (obligatoires ; `status` parmi `applied`,
+`interviewing`, `offered`, `rejected`, `withdrawn`), `application_date` (`AAAA-MM-JJ`, facultative), `notes`.
 
-**Tâches** — colonnes : `company` et `position` (obligatoires, utilisées ensemble pour retrouver la candidature
-correspondante, qui doit déjà exister), `title` (obligatoire), `due_date` (`AAAA-MM-JJ`), `done` (`true`/`false`,
-`yes`/`no` ou `1`/`0` ; vide = pas fait).
+**Tâches** — colonnes : `company` et `position` (obligatoires, pour retrouver la candidature, qui doit déjà exister),
+`title` (obligatoire), `due_date` (`AAAA-MM-JJ`, facultative), `done` (`true`/`false`, `yes`/`no` ou `1`/`0` ; vide = pas fait).
+
+Déroulement :
+
+1. Le fichier est lu et vérifié **dans le navigateur** : un aperçu montre les lignes valides, et les lignes rejetées
+   sont listées avec leur numéro et la raison. Rien n'est encore enregistré.
+2. Sur **Importer N lignes**, le serveur revérifie chaque ligne, ignore les doublons et, pour les tâches,
+   celles dont la candidature est introuvable, puis enregistre le reste.
+3. Un résumé indique le nombre de lignes importées et ignorées, avec le détail.
+
+Doublons : une candidature avec la même entreprise, le même poste et la même date ; une tâche avec la même
+candidature, le même titre et la même échéance (majuscules et espaces en trop ignorés). Réimporter le même
+fichier n'ajoute donc rien.
 
 Fichiers d'exemple : [`supabase/seed/applications_sample.csv`](supabase/seed/applications_sample.csv) et
 [`supabase/seed/tasks_sample.csv`](supabase/seed/tasks_sample.csv). Importez d'abord les candidatures, puis les tâches.
-
-L'import ne détecte pas les doublons : importer deux fois le même fichier crée les lignes deux fois.
 
 ## Scripts
 
@@ -213,6 +226,22 @@ L'import ne détecte pas les doublons : importer deux fois le même fichier cré
 | `npm run build` | Compile l'application pour la production |
 | `npm start` | Lance la version compilée |
 | `npm run lint` | Lance ESLint |
+| `npm test` | Lance les tests unitaires (Vitest) une fois |
+| `npm run test:watch` | Relance les tests à chaque modification |
+
+## Tests
+
+Les tests unitaires ([Vitest](https://vitest.dev)) couvrent la logique pure, sans navigateur ni base de données :
+
+| Fichier | Ce qui est testé |
+| --- | --- |
+| `lib/stats.test.ts` | Indicateurs du tableau de bord : comptes par statut, taux de réponse, semaines, tâches en retard / à venir |
+| `lib/sort.test.ts` | Lecture du tri dans l'URL et inversion du sens au second clic |
+| `lib/csv-import.test.ts` | Import de candidatures : lecture d'une ligne, vérification (champs obligatoires, statut, date), doublons |
+| `lib/csv-import-tasks.test.ts` | Import de tâches : lecture d'une ligne, vérification (champs, date, `done`), doublons |
+| `lib/csv-import-file.test.ts` | Lecture du texte CSV (en-têtes, guillemets, lignes vides), colonnes manquantes, tri des lignes valides / rejetées |
+
+Les tests sont à côté du code testé (`lib/<nom>.test.ts`).
 
 ## Dépannage
 

@@ -23,8 +23,7 @@
     "brand": "Job Tracker",
     "dashboard": "Tableau de bord",
     "applications": "Candidatures",
-    "tasks": "Tâches",
-    "import": "Import"
+    "tasks": "Tâches"
   },
   "theme": {
     "toggle": "Changer de thème",
@@ -44,7 +43,6 @@
     "loadError": "Impossible de charger les statistiques : {message}",
     "empty": "Pas encore de statistiques : aucune candidature.",
     "emptyAdd": "Ajouter une candidature",
-    "emptyImport": "Importer un fichier",
     "total": "Candidatures",
     "active": "En cours",
     "activeHint": "Postulé + entretiens",
@@ -123,23 +121,6 @@
     "sortUpdated": "Modification",
     "loadError": "Impossible de charger les tâches : {message}"
   },
-  "import": {
-    "title": "Import",
-    "intro": "Importez un fichier .csv ou .xlsx avec une ligne d’en-tête (pour Excel, seule la première feuille est lue). Si une ligne pose problème, rien n’est importé et les problèmes sont listés.",
-    "columnsIntro": "Les noms de colonnes restent en anglais :",
-    "applicationsTitle": "Candidatures",
-    "tasksTitle": "Tâches",
-    "fileLabel": "Fichier (.csv ou .xlsx, 2 Mo maximum)",
-    "importing": "Import en cours...",
-    "importApplications": "Importer les candidatures",
-    "importTasks": "Importer les tâches",
-    "colRequired": "obligatoire",
-    "colStatus": "une des valeurs {values} (vide = applied)",
-    "colDate": "AAAA-MM-JJ, facultatif",
-    "colOptional": "facultatif",
-    "colCompanyTask": "obligatoire — avec position, doit correspondre à une de vos candidatures",
-    "colDone": "true/false, yes/no ou 1/0 (vide = à faire)"
-  },
   "actions": {
     "notLoggedIn": "Vous n’êtes pas connecté. Reconnectez-vous.",
     "companyRequired": "L’entreprise est obligatoire.",
@@ -163,29 +144,6 @@
     "taskNotDone": "Tâche marquée comme à faire.",
     "taskDeleteError": "Impossible de supprimer la tâche : {message}",
     "taskDeleted": "Tâche supprimée."
-  },
-  "importResult": {
-    "nothingImported": "Rien n’a été importé. Corrigez {count, plural, one {ce problème} other {ces problèmes}} puis réessayez :",
-    "more": "…et {count} autre(s).",
-    "dbError": "Rien n’a été importé : {message}",
-    "loadApplicationsError": "Impossible de charger vos candidatures : {message}",
-    "noMatch": "Ligne {line} : aucune candidature « {application} ». Importez-la ou créez-la d’abord.",
-    "ambiguous": "Ligne {line} : plusieurs candidatures correspondent à « {application} ».",
-    "applicationsImported": "{count, plural, one {# candidature importée} other {# candidatures importées}}.",
-    "tasksImported": "{count, plural, one {# tâche importée} other {# tâches importées}}.",
-    "chooseFile": "Choisissez un fichier.",
-    "tooLarge": "Le fichier dépasse 2 Mo.",
-    "csvUnreadable": "Le fichier CSV n’a pas pu être lu (ligne {line}) : {message}",
-    "unsupported": "Seuls les fichiers .csv et .xlsx sont acceptés.",
-    "unreadable": "Le fichier n’a pas pu être lu. Est-ce bien un fichier .csv ou .xlsx valide ?",
-    "noRows": "Le fichier ne contient aucune ligne de données.",
-    "tooManyRows": "Le fichier contient {count} lignes ; le maximum est {max}.",
-    "missingColumns": "Colonne(s) manquante(s) : {columns}.",
-    "row": "Ligne {line} : {problems}.",
-    "required": "{column} est obligatoire",
-    "badStatus": "status « {value} » doit être l’une des valeurs {allowed}",
-    "badDate": "{column} « {value} » doit être au format AAAA-MM-JJ",
-    "badDone": "done « {value} » doit valoir true/false, yes/no ou 1/0"
   },
   "auth": {
     "email": "E-mail",
@@ -238,5 +196,39 @@
     "sessionMissing": "Votre session a expiré. Reconnectez-vous ou redemandez un lien.",
     "generic": "Une erreur est survenue : {message}",
     "unknown": "Une erreur est survenue."
+  },
+  "csvImport": {
+    "button": "Importer un CSV",
+    "columns": "Colonnes attendues : {columns}",
+    "notCsv": "Seuls les fichiers .csv sont acceptés.",
+    "fileTooLarge": "Le fichier dépasse 2 Mo.",
+    "unreadable": "Le fichier CSV n’a pas pu être lu. Vérifiez les guillemets.",
+    "empty": "Le fichier ne contient aucune ligne de données.",
+    "missingColumns": "Colonne(s) manquante(s) : {columns}.",
+    "tooManyRows": "Trop de lignes : {max} lignes maximum par import.",
+    "previewTitle": "Aperçu de {file}",
+    "previewCounts": "{valid, plural, =0 {aucune ligne valide} one {# ligne valide} other {# lignes valides}} · {invalid, plural, =0 {aucune ligne rejetée} one {# ligne rejetée} other {# lignes rejetées}}",
+    "line": "Ligne",
+    "yes": "Oui",
+    "no": "Non",
+    "noValidRows": "Aucune ligne valide à importer.",
+    "invalidTitle": "Lignes rejetées (elles ne seront pas importées) :",
+    "invalidRow": "Ligne {line} : {problems}",
+    "applicationsNote": "Rien n’est enregistré avant la confirmation. Les candidatures déjà présentes (même entreprise, poste et date) seront ignorées.",
+    "tasksNote": "Rien n’est enregistré avant la confirmation. Chaque tâche est rattachée à la candidature de même entreprise et poste ; sans candidature correspondante, ou si elle existe déjà, elle sera ignorée.",
+    "confirm": "Importer {count, plural, one {# ligne} other {# lignes}}",
+    "importing": "Import en cours...",
+    "cancel": "Annuler",
+    "summary": "{imported, plural, =0 {Aucune ligne importée} one {# ligne importée} other {# lignes importées}}, {skipped, plural, =0 {aucune ignorée} one {# ignorée} other {# ignorées}}.",
+    "skippedInvalid": "{count, plural, one {# ligne invalide} other {# lignes invalides}}",
+    "skippedDuplicates": "{count, plural, one {# doublon} other {# doublons}}",
+    "skippedUnmatched": "{count, plural, one {# tâche sans candidature correspondante} other {# tâches sans candidature correspondante}}",
+    "saveError": "Rien n’a été importé : {message}",
+    "errors": {
+      "required": "{field} est obligatoire",
+      "invalid_status": "status doit être l’une des valeurs {values}",
+      "invalid_date": "{field} doit être une date valide au format AAAA-MM-JJ",
+      "invalid_done": "done doit valoir true/false, yes/no ou 1/0"
+    }
   }
 }

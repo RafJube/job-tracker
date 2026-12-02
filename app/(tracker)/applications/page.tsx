@@ -6,7 +6,9 @@ import { ApplicationForm } from "@/components/application-form";
 import { FormMessage } from "@/components/form-message";
 import { ApplicationsList as SelectableApplicationsList } from "@/components/applications-list";
 import { createApplication } from "../actions";
-import { SortBar, parseSort, type SortDir } from "@/components/sort-bar";
+import { CsvImport } from "@/components/csv-import";
+import { SortBar } from "@/components/sort-bar";
+import { parseSort, type SortDir } from "@/lib/sort";
 import type { Application } from "@/lib/tracker";
 
 type SearchParams = Promise<{ deleted?: string; sort?: string; dir?: string }>;
@@ -81,6 +83,7 @@ export default function ApplicationsPage({ searchParams }: { searchParams: Searc
     <>
       <section className="flex flex-col gap-4">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <CsvImport kind="applications" />
         <Suspense>
           <DeletedNotice searchParams={searchParams} />
         </Suspense>

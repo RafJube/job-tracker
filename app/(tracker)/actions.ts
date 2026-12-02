@@ -7,14 +7,22 @@ import { createClient } from "@/lib/supabase/server";
 import { STATUSES, type FormState, type Status } from "@/lib/tracker";
 import {
   applicationKey,
-  readTableFile,
-  validateApplications,
-  validateTasks,
-  type ImportTranslator,
-} from "@/lib/import";
+  isDuplicate,
+  isDuplicateTask,
+  isTaskDone,
+  parseCSVRow,
+  parseTaskCSVRow,
+  validateRow,
+  validateTaskRow,
+  type ApplicationIdentity,
+  type ParsedApplication,
+  type ParsedTask,
+  type RawCSVRow,
+  type TaskIdentity,
+} from "@/lib/csv-import";
 
 // Every message returned to the user is translated into the current language
-// (see messages/<language>.json, sections "actions" and "importResult").
+// (see messages/<language>.json, sections "actions" and "csvImport").
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -256,108 +264,140 @@ export async function deleteTask(id: string): Promise<FormState> {
 }
 
 // ---------------------------------------------------------------------------
-// Import (CSV / Excel). All or nothing: if any row is invalid, nothing is saved.
+// CSV import. The browser reads and checks the file to show a preview, then sends
+// the valid rows here. Everything is checked again: data from the browser is never trusted.
 // ---------------------------------------------------------------------------
 
-const MAX_LISTED_ERRORS = 20;
+/** Most rows accepted in one import (the browser checks it too). */
+const MAX_IMPORT_ROWS = 500;
 
-async function importTranslator() {
-  const t = await getTranslations("importResult");
-  return t as unknown as ImportTranslator;
+export type CSVImportResult =
+  | {
+      ok: true;
+      imported: number;
+      /** Already in the database, or twice in the file. */
+      duplicates: number;
+      /** Tasks whose application (company + position) was not found, or found more than once. */
+      unmatched: number;
+      /** Rows that failed the checks on the server. */
+      invalid: number;
+    }
+  | { ok: false; message: string };
+
+// Rows come from the browser: keep only text values, so the parsers below can trust their input.
+function toRawRows(rows: unknown): RawCSVRow[] | null {
+  if (!Array.isArray(rows) || rows.length > MAX_IMPORT_ROWS) return null;
+  return rows.map((row) => {
+    const raw: RawCSVRow = {};
+    if (row && typeof row === "object") {
+      for (const [key, value] of Object.entries(row)) {
+        if (typeof value === "string") raw[key] = value;
+      }
+    }
+    return raw;
+  });
 }
 
-function importErrors(errors: string[], t: ImportTranslator): FormState {
-  const shown = errors.slice(0, MAX_LISTED_ERRORS);
-  if (errors.length > shown.length) {
-    shown.push(t("more", { count: errors.length - shown.length }));
+export async function importApplicationsCSV(rows: ParsedApplication[]): Promise<CSVImportResult> {
+  const t = await getTranslations("csvImport");
+  const raw = toRawRows(rows);
+  if (!raw) return { ok: false, message: t("tooManyRows", { max: MAX_IMPORT_ROWS }) };
+
+  const { supabase, userId } = await getSupabaseAndUserId();
+  if (!userId) return { ok: false, message: (await getTranslations("actions"))("notLoggedIn") };
+
+  const { data: existing, error: loadError } = await supabase
+    .from("applications")
+    .select("company, position, application_date");
+  if (loadError) return { ok: false, message: t("saveError", { message: loadError.message }) };
+
+  const known: ApplicationIdentity[] = existing ?? [];
+  const toInsert: (ParsedApplication & { user_id: string })[] = [];
+  let duplicates = 0;
+  let invalid = 0;
+
+  for (const row of raw.map(parseCSVRow)) {
+    if (validateRow(row).length) invalid += 1;
+    else if (isDuplicate(row, known)) duplicates += 1;
+    else {
+      toInsert.push({ ...row, user_id: userId });
+      known.push(row); // the same application twice in the file is a duplicate too
+    }
   }
-  return {
-    status: "error",
-    message: t("nothingImported", { count: errors.length }),
-    details: shown,
-  };
+
+  if (toInsert.length) {
+    // One insert = one database statement: either every row is saved or none.
+    const { error: dbError } = await supabase.from("applications").insert(toInsert);
+    if (dbError) return { ok: false, message: t("saveError", { message: dbError.message }) };
+    revalidateTracker();
+  }
+
+  return { ok: true, imported: toInsert.length, duplicates, unmatched: 0, invalid };
 }
 
-export async function importApplications(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const t = await importTranslator();
-  const tActions = await getTranslations("actions");
+type ExistingTask = {
+  title: string;
+  due_date: string | null;
+  applications: { company: string; position: string } | null;
+};
 
-  const file = await readTableFile(formData.get("file") as File | null, t);
-  if (!file.ok) return error(file.error);
-
-  const { values, errors } = validateApplications(file.rows, t);
-  if (errors.length) return importErrors(errors, t);
+export async function importTasksCSV(rows: ParsedTask[]): Promise<CSVImportResult> {
+  const t = await getTranslations("csvImport");
+  const raw = toRawRows(rows);
+  if (!raw) return { ok: false, message: t("tooManyRows", { max: MAX_IMPORT_ROWS }) };
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return error(tActions("notLoggedIn"));
+  if (!userId) return { ok: false, message: (await getTranslations("actions"))("notLoggedIn") };
 
-  // One insert = one database statement, so either every row is saved or none.
-  const { error: dbError } = await supabase
-    .from("applications")
-    .insert(values.map((v) => ({ ...v, user_id: userId })));
+  const [applications, tasks] = await Promise.all([
+    supabase.from("applications").select("id, company, position"),
+    supabase.from("tasks").select("title, due_date, applications (company, position)"),
+  ]);
+  const loadError = applications.error ?? tasks.error;
+  if (loadError) return { ok: false, message: t("saveError", { message: loadError.message }) };
 
-  if (dbError) return error(t("dbError", { message: dbError.message }));
-
-  revalidateTracker();
-  return success(t("applicationsImported", { count: values.length }));
-}
-
-export async function importTasks(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const t = await importTranslator();
-  const tActions = await getTranslations("actions");
-
-  const file = await readTableFile(formData.get("file") as File | null, t);
-  if (!file.ok) return error(file.error);
-
-  const { values, errors } = validateTasks(file.rows, t);
-  if (errors.length) return importErrors(errors, t);
-
-  const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return error(tActions("notLoggedIn"));
-
-  // Match each task to one of the user's applications by company + position.
-  const { data: applications, error: loadError } = await supabase
-    .from("applications")
-    .select("id, company, position");
-  if (loadError) return error(t("loadApplicationsError", { message: loadError.message }));
-
+  // Each task is attached to the one application with the same company + position.
   const idsByKey = new Map<string, string[]>();
-  for (const app of applications ?? []) {
+  for (const app of applications.data ?? []) {
     const key = applicationKey(app.company, app.position);
     idsByKey.set(key, [...(idsByKey.get(key) ?? []), app.id]);
   }
 
-  const matchErrors: string[] = [];
-  const rows = values.flatMap((task) => {
-    const ids = idsByKey.get(applicationKey(task.company, task.position)) ?? [];
-    if (ids.length !== 1) {
-      const application = `${task.company} — ${task.position}`;
-      matchErrors.push(
-        t(ids.length === 0 ? "noMatch" : "ambiguous", { line: task.line, application }),
-      );
-      return [];
-    }
-    return [
-      {
+  const known: TaskIdentity[] = ((tasks.data ?? []) as unknown as ExistingTask[]).map((task) => ({
+    company: task.applications?.company ?? "",
+    position: task.applications?.position ?? "",
+    title: task.title,
+    due_date: task.due_date,
+  }));
+
+  const toInsert: { application_id: string; user_id: string; title: string; due_date: string | null; done: boolean }[] =
+    [];
+  let duplicates = 0;
+  let unmatched = 0;
+  let invalid = 0;
+
+  for (const row of raw.map(parseTaskCSVRow)) {
+    const ids = idsByKey.get(applicationKey(row.company, row.position)) ?? [];
+    if (validateTaskRow(row).length) invalid += 1;
+    else if (ids.length !== 1) unmatched += 1;
+    else if (isDuplicateTask(row, known)) duplicates += 1;
+    else {
+      toInsert.push({
         application_id: ids[0],
         user_id: userId,
-        title: task.title,
-        due_date: task.due_date,
-        done: task.done,
-      },
-    ];
-  });
-  if (matchErrors.length) return importErrors(matchErrors, t);
+        title: row.title,
+        due_date: row.due_date,
+        done: isTaskDone(row),
+      });
+      known.push(row);
+    }
+  }
 
-  const { error: dbError } = await supabase.from("tasks").insert(rows);
-  if (dbError) return error(t("dbError", { message: dbError.message }));
+  if (toInsert.length) {
+    const { error: dbError } = await supabase.from("tasks").insert(toInsert);
+    if (dbError) return { ok: false, message: t("saveError", { message: dbError.message }) };
+    revalidateTracker();
+  }
 
-  revalidateTracker();
-  return success(t("tasksImported", { count: rows.length }));
+  return { ok: true, imported: toInsert.length, duplicates, unmatched, invalid };
 }

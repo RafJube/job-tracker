@@ -23,8 +23,7 @@
     "brand": "Job Tracker",
     "dashboard": "Dashboard",
     "applications": "Applications",
-    "tasks": "Tasks",
-    "import": "Import"
+    "tasks": "Tasks"
   },
   "theme": {
     "toggle": "Change theme",
@@ -44,7 +43,6 @@
     "loadError": "Could not load statistics: {message}",
     "empty": "No statistics yet: you have no applications.",
     "emptyAdd": "Add an application",
-    "emptyImport": "Import a file",
     "total": "Applications",
     "active": "In progress",
     "activeHint": "Applied + interviewing",
@@ -123,23 +121,6 @@
     "sortUpdated": "Updated",
     "loadError": "Could not load tasks: {message}"
   },
-  "import": {
-    "title": "Import",
-    "intro": "Upload a .csv or .xlsx file with a header row (for Excel, the first sheet is used). If any row has a problem, nothing is imported and the problems are listed.",
-    "columnsIntro": "Column names:",
-    "applicationsTitle": "Applications",
-    "tasksTitle": "Tasks",
-    "fileLabel": "File (.csv or .xlsx, max 2 MB)",
-    "importing": "Importing...",
-    "importApplications": "Import applications",
-    "importTasks": "Import tasks",
-    "colRequired": "required",
-    "colStatus": "one of {values} (empty = applied)",
-    "colDate": "YYYY-MM-DD, optional",
-    "colOptional": "optional",
-    "colCompanyTask": "required — with position, must match one of your applications",
-    "colDone": "true/false, yes/no or 1/0 (empty = not done)"
-  },
   "actions": {
     "notLoggedIn": "You are not logged in. Please log in again.",
     "companyRequired": "Company is required.",
@@ -163,29 +144,6 @@
     "taskNotDone": "Task marked as not done.",
     "taskDeleteError": "Could not delete the task: {message}",
     "taskDeleted": "Task deleted."
-  },
-  "importResult": {
-    "nothingImported": "Nothing was imported. Fix {count, plural, one {this problem} other {these problems}} and try again:",
-    "more": "…and {count} more.",
-    "dbError": "Nothing was imported: {message}",
-    "loadApplicationsError": "Could not load your applications: {message}",
-    "noMatch": "Row {line}: no application \"{application}\" found. Import or create it first.",
-    "ambiguous": "Row {line}: several applications match \"{application}\".",
-    "applicationsImported": "{count, plural, one {# application} other {# applications}} imported.",
-    "tasksImported": "{count, plural, one {# task} other {# tasks}} imported.",
-    "chooseFile": "Please choose a file.",
-    "tooLarge": "The file is larger than 2 MB.",
-    "csvUnreadable": "The CSV file could not be read (line {line}): {message}",
-    "unsupported": "Only .csv and .xlsx files are supported.",
-    "unreadable": "The file could not be read. Is it a valid .csv or .xlsx file?",
-    "noRows": "The file has no data rows.",
-    "tooManyRows": "The file has {count} rows; the maximum is {max}.",
-    "missingColumns": "Missing column(s): {columns}.",
-    "row": "Row {line}: {problems}.",
-    "required": "{column} is required",
-    "badStatus": "status \"{value}\" is not one of {allowed}",
-    "badDate": "{column} \"{value}\" must be YYYY-MM-DD",
-    "badDone": "done \"{value}\" must be true/false, yes/no or 1/0"
   },
   "auth": {
     "email": "Email",
@@ -238,5 +196,39 @@
     "sessionMissing": "Your session has expired. Log in again or request a new link.",
     "generic": "An error occurred: {message}",
     "unknown": "An error occurred."
+  },
+  "csvImport": {
+    "button": "Import a CSV",
+    "columns": "Expected columns: {columns}",
+    "notCsv": "Only .csv files are supported.",
+    "fileTooLarge": "The file is larger than 2 MB.",
+    "unreadable": "The CSV file could not be read. Check the quotes.",
+    "empty": "The file has no data rows.",
+    "missingColumns": "Missing column(s): {columns}.",
+    "tooManyRows": "Too many rows: {max} rows at most per import.",
+    "previewTitle": "Preview of {file}",
+    "previewCounts": "{valid, plural, =0 {no valid rows} one {# valid row} other {# valid rows}} · {invalid, plural, =0 {no rejected rows} one {# rejected row} other {# rejected rows}}",
+    "line": "Row",
+    "yes": "Yes",
+    "no": "No",
+    "noValidRows": "No valid rows to import.",
+    "invalidTitle": "Rejected rows (they will not be imported):",
+    "invalidRow": "Row {line}: {problems}",
+    "applicationsNote": "Nothing is saved until you confirm. Applications that already exist (same company, position and date) will be skipped.",
+    "tasksNote": "Nothing is saved until you confirm. Each task is attached to the application with the same company and position; tasks with no matching application, or that already exist, will be skipped.",
+    "confirm": "Import {count, plural, one {# row} other {# rows}}",
+    "importing": "Importing...",
+    "cancel": "Cancel",
+    "summary": "{imported, plural, =0 {No rows imported} one {# row imported} other {# rows imported}}, {skipped, plural, =0 {none skipped} one {# skipped} other {# skipped}}.",
+    "skippedInvalid": "{count, plural, one {# invalid row} other {# invalid rows}}",
+    "skippedDuplicates": "{count, plural, one {# duplicate} other {# duplicates}}",
+    "skippedUnmatched": "{count, plural, one {# task with no matching application} other {# tasks with no matching application}}",
+    "saveError": "Nothing was imported: {message}",
+    "errors": {
+      "required": "{field} is required",
+      "invalid_status": "status must be one of {values}",
+      "invalid_date": "{field} must be a valid date in YYYY-MM-DD format",
+      "invalid_done": "done must be true/false, yes/no or 1/0"
+    }
   }
 }
