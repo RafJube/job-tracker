@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "./logout-button";
+import { getTranslations } from "next-intl/server";
 
 export async function AuthButton() {
   const supabase = await createClient();
@@ -10,19 +11,20 @@ export async function AuthButton() {
   const { data } = await supabase.auth.getClaims();
 
   const user = data?.claims;
+  const t = await getTranslations("auth");
 
   return user ? (
     <div className="flex items-center gap-4">
-      Hey, {user.email}!
+      {t("greeting", { email: String(user.email ?? "") })}
       <LogoutButton />
     </div>
   ) : (
     <div className="flex gap-2">
       <Button asChild size="sm" variant={"outline"}>
-        <Link href="/auth/login">Sign in</Link>
+        <Link href="/auth/login">{t("signIn")}</Link>
       </Button>
       <Button asChild size="sm" variant={"default"}>
-        <Link href="/auth/sign-up">Sign up</Link>
+        <Link href="/auth/sign-up">{t("signUpLink")}</Link>
       </Button>
     </div>
   );

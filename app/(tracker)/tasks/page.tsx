@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { FormMessage } from "@/components/form-message";
 import { TaskItem } from "@/components/task-item";
@@ -9,6 +11,7 @@ type TaskWithApplication = Task & {
 };
 
 async function TasksList() {
+  const t = await getTranslations("tasks");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("tasks")
@@ -21,7 +24,7 @@ async function TasksList() {
 
   if (error) {
     return (
-      <FormMessage state={{ status: "error", message: `Could not load tasks: ${error.message}` }} />
+      <FormMessage state={{ status: "error", message: t("loadError", { message: error.message }) }} />
     );
   }
 
@@ -30,7 +33,7 @@ async function TasksList() {
   if (tasks.length === 0) {
     return (
       <p className="text-muted-foreground">
-        No tasks yet. Open an application to add a task to it.
+        {t("empty")}
       </p>
     );
   }
@@ -45,10 +48,12 @@ async function TasksList() {
 }
 
 export default function TasksPage() {
+  const t = useTranslations("tasks");
+  const tCommon = useTranslations("common");
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Tasks</h1>
-      <Suspense fallback={<p className="text-muted-foreground">Loading...</p>}>
+      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <Suspense fallback={<p className="text-muted-foreground">{tCommon("loading")}</p>}>
         <TasksList />
       </Suspense>
     </section>

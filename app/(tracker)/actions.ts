@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, type FormState, type Status } from "@/lib/tracker";
 import {
@@ -9,7 +10,11 @@ import {
   readTableFile,
   validateApplications,
   validateTasks,
+  type ImportTranslator,
 } from "@/lib/import";
+
+// Every message returned to the user is translated into the current language
+// (see messages/<language>.json, sections "actions" and "importResult").
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -39,16 +44,15 @@ function success(message: string): FormState {
   return { status: "success", message };
 }
 
-const NOT_LOGGED_IN = error("You are not logged in. Please log in again.");
-
+// Returns the key of the "actions" message to show when the form is invalid.
 function readApplication(formData: FormData) {
   const company = text(formData, "company");
   const position = text(formData, "position");
   const status = text(formData, "status") as Status;
 
-  if (!company) return { ok: false, error: "Company is required." } as const;
-  if (!position) return { ok: false, error: "Position is required." } as const;
-  if (!STATUSES.includes(status)) return { ok: false, error: "Please pick a valid status." } as const;
+  if (!company) return { ok: false, errorKey: "companyRequired" } as const;
+  if (!position) return { ok: false, errorKey: "positionRequired" } as const;
+  if (!STATUSES.includes(status)) return { ok: false, errorKey: "invalidStatus" } as const;
 
   return {
     ok: true,
@@ -64,7 +68,7 @@ function readApplication(formData: FormData) {
 
 function readTask(formData: FormData) {
   const title = text(formData, "title");
-  if (!title) return { ok: false, error: "Title is required." } as const;
+  if (!title) return { ok: false, errorKey: "titleRequired" } as const;
   return {
     ok: true,
     values: { title, due_date: optionalText(formData, "due_date") },
@@ -84,20 +88,21 @@ export async function createApplication(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const t = await getTranslations("actions");
   const parsed = readApplication(formData);
-  if (!parsed.ok) return error(parsed.error);
+  if (!parsed.ok) return error(t(parsed.errorKey));
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { error: dbError } = await supabase
     .from("applications")
     .insert({ ...parsed.values, user_id: userId });
 
-  if (dbError) return error(`Could not save the application: ${dbError.message}`);
+  if (dbError) return error(t("applicationSaveError", { message: dbError.message }));
 
   revalidateTracker();
-  return success(`Application to ${parsed.values.company} saved.`);
+  return success(t("applicationCreated", { company: parsed.values.company }));
 }
 
 export async function updateApplication(
@@ -105,11 +110,12 @@ export async function updateApplication(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const t = await getTranslations("actions");
   const parsed = readApplication(formData);
-  if (!parsed.ok) return error(parsed.error);
+  if (!parsed.ok) return error(t(parsed.errorKey));
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { data, error: dbError } = await supabase
     .from("applications")
@@ -117,16 +123,17 @@ export async function updateApplication(
     .eq("id", id)
     .select("id");
 
-  if (dbError) return error(`Could not save the application: ${dbError.message}`);
-  if (!data?.length) return error("Application not found.");
+  if (dbError) return error(t("applicationSaveError", { message: dbError.message }));
+  if (!data?.length) return error(t("applicationNotFound"));
 
   revalidateTracker();
-  return success("Application saved.");
+  return success(t("applicationSaved"));
 }
 
 export async function deleteApplication(id: string): Promise<FormState> {
+  const t = await getTranslations("actions");
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { data, error: dbError } = await supabase
     .from("applications")
@@ -134,18 +141,19 @@ export async function deleteApplication(id: string): Promise<FormState> {
     .eq("id", id)
     .select("id");
 
-  if (dbError) return error(`Could not delete the application: ${dbError.message}`);
-  if (!data?.length) return error("Application not found.");
+  if (dbError) return error(t("applicationDeleteError", { message: dbError.message }));
+  if (!data?.length) return error(t("applicationNotFound"));
 
   revalidateTracker();
   redirect("/applications?deleted=1");
 }
 
 export async function deleteApplications(ids: string[]): Promise<FormState> {
-  if (ids.length === 0) return error("No applications selected.");
+  const t = await getTranslations("actions");
+  if (ids.length === 0) return error(t("noneSelected"));
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   // RLS only lets the user delete their own rows; their tasks are deleted too.
   const { data, error: dbError } = await supabase
@@ -154,11 +162,10 @@ export async function deleteApplications(ids: string[]): Promise<FormState> {
     .in("id", ids)
     .select("id");
 
-  if (dbError) return error(`Could not delete the applications: ${dbError.message}`);
+  if (dbError) return error(t("applicationsDeleteError", { message: dbError.message }));
 
-  const count = data?.length ?? 0;
   revalidateTracker();
-  return success(`${count} application${count === 1 ? "" : "s"} deleted.`);
+  return success(t("applicationsDeleted", { count: data?.length ?? 0 }));
 }
 
 // ---------------------------------------------------------------------------
@@ -170,20 +177,21 @@ export async function createTask(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const t = await getTranslations("actions");
   const parsed = readTask(formData);
-  if (!parsed.ok) return error(parsed.error);
+  if (!parsed.ok) return error(t(parsed.errorKey));
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { error: dbError } = await supabase
     .from("tasks")
     .insert({ ...parsed.values, application_id: applicationId, user_id: userId });
 
-  if (dbError) return error(`Could not save the task: ${dbError.message}`);
+  if (dbError) return error(t("taskSaveError", { message: dbError.message }));
 
   revalidateTracker();
-  return success(`Task "${parsed.values.title}" added.`);
+  return success(t("taskAdded", { title: parsed.values.title }));
 }
 
 export async function updateTask(
@@ -191,11 +199,12 @@ export async function updateTask(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const t = await getTranslations("actions");
   const parsed = readTask(formData);
-  if (!parsed.ok) return error(parsed.error);
+  if (!parsed.ok) return error(t(parsed.errorKey));
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { data, error: dbError } = await supabase
     .from("tasks")
@@ -203,16 +212,17 @@ export async function updateTask(
     .eq("id", id)
     .select("id");
 
-  if (dbError) return error(`Could not save the task: ${dbError.message}`);
-  if (!data?.length) return error("Task not found.");
+  if (dbError) return error(t("taskSaveError", { message: dbError.message }));
+  if (!data?.length) return error(t("taskNotFound"));
 
   revalidateTracker();
-  return success("Task saved.");
+  return success(t("taskSaved"));
 }
 
 export async function setTaskDone(id: string, done: boolean): Promise<FormState> {
+  const t = await getTranslations("actions");
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { data, error: dbError } = await supabase
     .from("tasks")
@@ -220,16 +230,17 @@ export async function setTaskDone(id: string, done: boolean): Promise<FormState>
     .eq("id", id)
     .select("id");
 
-  if (dbError) return error(`Could not update the task: ${dbError.message}`);
-  if (!data?.length) return error("Task not found.");
+  if (dbError) return error(t("taskUpdateError", { message: dbError.message }));
+  if (!data?.length) return error(t("taskNotFound"));
 
   revalidateTracker();
-  return success(done ? "Task marked as done." : "Task marked as not done.");
+  return success(t(done ? "taskDone" : "taskNotDone"));
 }
 
 export async function deleteTask(id: string): Promise<FormState> {
+  const t = await getTranslations("actions");
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(t("notLoggedIn"));
 
   const { data, error: dbError } = await supabase
     .from("tasks")
@@ -237,11 +248,11 @@ export async function deleteTask(id: string): Promise<FormState> {
     .eq("id", id)
     .select("id");
 
-  if (dbError) return error(`Could not delete the task: ${dbError.message}`);
-  if (!data?.length) return error("Task not found.");
+  if (dbError) return error(t("taskDeleteError", { message: dbError.message }));
+  if (!data?.length) return error(t("taskNotFound"));
 
   revalidateTracker();
-  return success("Task deleted.");
+  return success(t("taskDeleted"));
 }
 
 // ---------------------------------------------------------------------------
@@ -250,12 +261,19 @@ export async function deleteTask(id: string): Promise<FormState> {
 
 const MAX_LISTED_ERRORS = 20;
 
-function importErrors(errors: string[]): FormState {
+async function importTranslator() {
+  const t = await getTranslations("importResult");
+  return t as unknown as ImportTranslator;
+}
+
+function importErrors(errors: string[], t: ImportTranslator): FormState {
   const shown = errors.slice(0, MAX_LISTED_ERRORS);
-  if (errors.length > shown.length) shown.push(`…and ${errors.length - shown.length} more.`);
+  if (errors.length > shown.length) {
+    shown.push(t("more", { count: errors.length - shown.length }));
+  }
   return {
     status: "error",
-    message: `Nothing was imported. Fix ${errors.length === 1 ? "this problem" : "these problems"} and try again:`,
+    message: t("nothingImported", { count: errors.length }),
     details: shown,
   };
 }
@@ -264,46 +282,50 @@ export async function importApplications(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const file = await readTableFile(formData.get("file") as File | null);
+  const t = await importTranslator();
+  const tActions = await getTranslations("actions");
+
+  const file = await readTableFile(formData.get("file") as File | null, t);
   if (!file.ok) return error(file.error);
 
-  const { values, errors } = validateApplications(file.rows);
-  if (errors.length) return importErrors(errors);
+  const { values, errors } = validateApplications(file.rows, t);
+  if (errors.length) return importErrors(errors, t);
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(tActions("notLoggedIn"));
 
   // One insert = one database statement, so either every row is saved or none.
   const { error: dbError } = await supabase
     .from("applications")
     .insert(values.map((v) => ({ ...v, user_id: userId })));
 
-  if (dbError) return error(`Nothing was imported: ${dbError.message}`);
+  if (dbError) return error(t("dbError", { message: dbError.message }));
 
   revalidateTracker();
-  return success(
-    `${values.length} application${values.length === 1 ? "" : "s"} imported.`,
-  );
+  return success(t("applicationsImported", { count: values.length }));
 }
 
 export async function importTasks(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const file = await readTableFile(formData.get("file") as File | null);
+  const t = await importTranslator();
+  const tActions = await getTranslations("actions");
+
+  const file = await readTableFile(formData.get("file") as File | null, t);
   if (!file.ok) return error(file.error);
 
-  const { values, errors } = validateTasks(file.rows);
-  if (errors.length) return importErrors(errors);
+  const { values, errors } = validateTasks(file.rows, t);
+  if (errors.length) return importErrors(errors, t);
 
   const { supabase, userId } = await getSupabaseAndUserId();
-  if (!userId) return NOT_LOGGED_IN;
+  if (!userId) return error(tActions("notLoggedIn"));
 
   // Match each task to one of the user's applications by company + position.
   const { data: applications, error: loadError } = await supabase
     .from("applications")
     .select("id, company, position");
-  if (loadError) return error(`Could not load your applications: ${loadError.message}`);
+  if (loadError) return error(t("loadApplicationsError", { message: loadError.message }));
 
   const idsByKey = new Map<string, string[]>();
   for (const app of applications ?? []) {
@@ -315,10 +337,9 @@ export async function importTasks(
   const rows = values.flatMap((task) => {
     const ids = idsByKey.get(applicationKey(task.company, task.position)) ?? [];
     if (ids.length !== 1) {
+      const application = `${task.company} — ${task.position}`;
       matchErrors.push(
-        ids.length === 0
-          ? `Row ${task.line}: no application "${task.company} — ${task.position}" found. Import or create it first.`
-          : `Row ${task.line}: several applications match "${task.company} — ${task.position}".`,
+        t(ids.length === 0 ? "noMatch" : "ambiguous", { line: task.line, application }),
       );
       return [];
     }
@@ -332,11 +353,11 @@ export async function importTasks(
       },
     ];
   });
-  if (matchErrors.length) return importErrors(matchErrors);
+  if (matchErrors.length) return importErrors(matchErrors, t);
 
   const { error: dbError } = await supabase.from("tasks").insert(rows);
-  if (dbError) return error(`Nothing was imported: ${dbError.message}`);
+  if (dbError) return error(t("dbError", { message: dbError.message }));
 
   revalidateTracker();
-  return success(`${rows.length} task${rows.length === 1 ? "" : "s"} imported.`);
+  return success(t("tasksImported", { count: rows.length }));
 }

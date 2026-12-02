@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/form-message";
 import { initialFormState, type FormState } from "@/lib/tracker";
+import { useTranslations } from "next-intl";
 
 type Props = {
   action: () => Promise<FormState>;
@@ -11,8 +12,9 @@ type Props = {
   label?: string;
 };
 
-export function DeleteButton({ action, confirmText, label = "Delete" }: Props) {
+export function DeleteButton({ action, confirmText, label }: Props) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
+  const t = useTranslations("common");
 
   return (
     <form
@@ -23,7 +25,7 @@ export function DeleteButton({ action, confirmText, label = "Delete" }: Props) {
       className="flex flex-col gap-2"
     >
       <Button type="submit" variant="destructive" size="sm" disabled={pending}>
-        {pending ? "Deleting..." : label}
+        {pending ? t("deleting") : (label ?? t("delete"))}
       </Button>
       {state.status === "error" && <FormMessage state={state} />}
     </form>

@@ -5,6 +5,9 @@ import Papa from "papaparse";
 import { readSheet } from "read-excel-file/universal";
 import { STATUSES, type Status } from "@/lib/tracker";
 
+/** Translation function for the "importResult" messages (from next-intl's getTranslations). */
+export type ImportTranslator = (key: string, values?: Record<string, string | number>) => string;
+
 export const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_ROWS = 500;
 
@@ -42,9 +45,12 @@ function toRows(table: unknown[][]): RawRow[] {
 }
 
 /** Reads a .csv or .xlsx file into rows keyed by (normalized) header. */
-export async function readTableFile(file: File | null): Promise<ReadResult> {
-  if (!file || file.size === 0) return { ok: false, error: "Please choose a file." };
-  if (file.size > MAX_FILE_BYTES) return { ok: false, error: "The file is larger than 2 MB." };
+export async function readTableFile(
+  file: File | null,
+  t: ImportTranslator,
+): Promise<ReadResult> {
+  if (!file || file.size === 0) return { ok: false, error: t("chooseFile") };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, error: t("tooLarge") };
 
   const name = file.name.toLowerCase();
   let table: unknown[][];
@@ -55,23 +61,23 @@ export async function readTableFile(file: File | null): Promise<ReadResult> {
       const parsed = Papa.parse<string[]>(text, { skipEmptyLines: true });
       if (parsed.errors.length > 0) {
         const first = parsed.errors[0];
-        const line = first.row !== undefined ? ` (line ${first.row + 1})` : "";
-        return { ok: false, error: `The CSV file could not be read${line}: ${first.message}` };
+        const line = first.row !== undefined ? first.row + 1 : "?";
+        return { ok: false, error: t("csvUnreadable", { line, message: first.message }) };
       }
       table = parsed.data;
     } else if (name.endsWith(".xlsx")) {
       table = await readSheet(await file.arrayBuffer());
     } else {
-      return { ok: false, error: "Only .csv and .xlsx files are supported." };
+      return { ok: false, error: t("unsupported") };
     }
   } catch {
-    return { ok: false, error: "The file could not be read. Is it a valid .csv or .xlsx file?" };
+    return { ok: false, error: t("unreadable") };
   }
 
   const rows = toRows(table);
-  if (rows.length === 0) return { ok: false, error: "The file has no data rows." };
+  if (rows.length === 0) return { ok: false, error: t("noRows") };
   if (rows.length > MAX_ROWS) {
-    return { ok: false, error: `The file has ${rows.length} rows; the maximum is ${MAX_ROWS}.` };
+    return { ok: false, error: t("tooManyRows", { count: rows.length, max: MAX_ROWS }) };
   }
   return { ok: true, rows };
 }
@@ -122,9 +128,12 @@ export type TaskRow = {
 
 export type Validated<T> = { values: T[]; errors: string[] };
 
-export function validateApplications(rows: RawRow[]): Validated<ApplicationRow> {
+export function validateApplications(
+  rows: RawRow[],
+  t: ImportTranslator,
+): Validated<ApplicationRow> {
   const missing = missingColumns(rows, ["company", "position"]);
-  if (missing.length) return { values: [], errors: [`Missing column(s): ${missing.join(", ")}.`] };
+  if (missing.length) return { values: [], errors: [t("missingColumns", { columns: missing.join(", ") })] };
 
   const values: ApplicationRow[] = [];
   const errors: string[] = [];
@@ -137,17 +146,17 @@ export function validateApplications(rows: RawRow[]): Validated<ApplicationRow> 
     const status = ((row.status ?? "").toLowerCase() || "applied") as Status;
     const applicationDate = parseDate(row.application_date ?? "");
 
-    if (!company) rowErrors.push("company is required");
-    if (!position) rowErrors.push("position is required");
+    if (!company) rowErrors.push(t("required", { column: "company" }));
+    if (!position) rowErrors.push(t("required", { column: "position" }));
     if (!STATUSES.includes(status)) {
-      rowErrors.push(`status "${row.status}" is not one of ${STATUSES.join(", ")}`);
+      rowErrors.push(t("badStatus", { value: row.status, allowed: STATUSES.join(", ") }));
     }
     if (applicationDate === undefined) {
-      rowErrors.push(`application_date "${row.application_date}" must be YYYY-MM-DD`);
+      rowErrors.push(t("badDate", { column: "application_date", value: row.application_date }));
     }
 
     if (rowErrors.length) {
-      errors.push(`Row ${line}: ${rowErrors.join("; ")}.`);
+      errors.push(t("row", { line, problems: rowErrors.join("; ") }));
     } else {
       values.push({
         company,
@@ -162,9 +171,9 @@ export function validateApplications(rows: RawRow[]): Validated<ApplicationRow> 
   return { values, errors };
 }
 
-export function validateTasks(rows: RawRow[]): Validated<TaskRow> {
+export function validateTasks(rows: RawRow[], t: ImportTranslator): Validated<TaskRow> {
   const missing = missingColumns(rows, ["company", "position", "title"]);
-  if (missing.length) return { values: [], errors: [`Missing column(s): ${missing.join(", ")}.`] };
+  if (missing.length) return { values: [], errors: [t("missingColumns", { columns: missing.join(", ") })] };
 
   const values: TaskRow[] = [];
   const errors: string[] = [];
@@ -178,14 +187,14 @@ export function validateTasks(rows: RawRow[]): Validated<TaskRow> {
     const dueDate = parseDate(row.due_date ?? "");
     const done = parseDone(row.done ?? "");
 
-    if (!company) rowErrors.push("company is required");
-    if (!position) rowErrors.push("position is required");
-    if (!title) rowErrors.push("title is required");
-    if (dueDate === undefined) rowErrors.push(`due_date "${row.due_date}" must be YYYY-MM-DD`);
-    if (done === undefined) rowErrors.push(`done "${row.done}" must be true/false, yes/no or 1/0`);
+    if (!company) rowErrors.push(t("required", { column: "company" }));
+    if (!position) rowErrors.push(t("required", { column: "position" }));
+    if (!title) rowErrors.push(t("required", { column: "title" }));
+    if (dueDate === undefined) rowErrors.push(t("badDate", { column: "due_date", value: row.due_date }));
+    if (done === undefined) rowErrors.push(t("badDone", { value: row.done }));
 
     if (rowErrors.length) {
-      errors.push(`Row ${line}: ${rowErrors.join("; ")}.`);
+      errors.push(t("row", { line, problems: rowErrors.join("; ") }));
     } else {
       values.push({ company, position, title, due_date: dueDate ?? null, done: done ?? false, line });
     }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ApplicationForm } from "@/components/application-form";
 import { DeleteButton } from "@/components/delete-button";
@@ -19,6 +21,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
 
+  const t = await getTranslations("application");
   const supabase = await createClient();
   const [appResult, tasksResult] = await Promise.all([
     supabase
@@ -40,7 +43,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
       <FormMessage
         state={{
           status: "error",
-          message: `Could not load the application: ${appResult.error.message}`,
+          message: t("loadError", { message: appResult.error.message }),
         }}
       />
     );
@@ -62,28 +65,28 @@ async function ApplicationDetail({ params }: { params: Params }) {
           </div>
           <DeleteButton
             action={deleteApplication.bind(null, application.id)}
-            confirmText={`Delete the application to ${application.company} and all its tasks?`}
-            label="Delete application"
+            confirmText={t("confirmDelete", { company: application.company })}
+            label={t("delete")}
           />
         </div>
         <ApplicationForm
           action={updateApplication.bind(null, application.id)}
           application={application}
-          submitLabel="Save changes"
+          submitLabel={t("save")}
         />
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Tasks</h2>
+        <h2 className="text-xl font-semibold">{t("tasksTitle")}</h2>
         {tasksResult.error ? (
           <FormMessage
             state={{
               status: "error",
-              message: `Could not load tasks: ${tasksResult.error.message}`,
+              message: t("tasksLoadError", { message: tasksResult.error.message }),
             }}
           />
         ) : tasks.length === 0 ? (
-          <p className="text-muted-foreground">No tasks for this application yet.</p>
+          <p className="text-muted-foreground">{t("noTasks")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {tasks.map((task) => (
@@ -91,20 +94,22 @@ async function ApplicationDetail({ params }: { params: Params }) {
             ))}
           </ul>
         )}
-        <h3 className="font-semibold">Add a task</h3>
-        <TaskForm action={createTask.bind(null, application.id)} submitLabel="Add task" />
+        <h3 className="font-semibold">{t("addTaskTitle")}</h3>
+        <TaskForm action={createTask.bind(null, application.id)} submitLabel={t("addTaskSubmit")} />
       </section>
     </>
   );
 }
 
 export default function ApplicationPage({ params }: { params: Params }) {
+  const t = useTranslations("application");
+  const tCommon = useTranslations("common");
   return (
     <>
       <Link href="/applications" className="text-sm text-muted-foreground hover:underline">
-        ← All applications
+        {t("back")}
       </Link>
-      <Suspense fallback={<p className="text-muted-foreground">Loading...</p>}>
+      <Suspense fallback={<p className="text-muted-foreground">{tCommon("loading")}</p>}>
         <ApplicationDetail params={params} />
       </Suspense>
     </>

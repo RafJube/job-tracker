@@ -18,6 +18,8 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
   Chaque ligne est vérifiée d'abord : si une seule ligne est invalide, rien n'est importé et les erreurs sont listées
   avec leur numéro de ligne.
 - **Messages clairs** : chaque formulaire affiche un message quand l'enregistrement réussit ou échoue.
+- **Plusieurs langues** : interface en français et en anglais, avec un sélecteur de langue dans la barre de
+  navigation et sur les pages de connexion. Au premier passage, la langue du navigateur est utilisée.
 - **Données par utilisateur** : la Row Level Security de Supabase garantit qu'un utilisateur ne peut lire et
   modifier que ses propres lignes.
 
@@ -25,10 +27,11 @@ Construite à partir du [starter officiel Next.js + Supabase](https://github.com
 
 | Couche | Technologie |
 | --- | --- |
-| Framework | [Next.js](https://nextjs.org) 16 (App Router, Server Components, Server Actions, Cache Components) |
+| Framework | [Next.js](https://nextjs.org) 16 (App Router, Server Components, Server Actions) |
 | Interface | React 19, [Tailwind CSS](https://tailwindcss.com) 3, composants [shadcn/ui](https://ui.shadcn.com) (Radix UI), icônes lucide-react |
 | Backend | [Supabase](https://supabase.com) : base Postgres, Auth, Row Level Security |
 | Client Supabase | `@supabase/ssr` + `@supabase/supabase-js` (sessions par cookies) |
+| Traductions | [`next-intl`](https://next-intl.dev) (langue mémorisée dans un cookie, URL inchangées) |
 | Import de fichiers | [`papaparse`](https://www.papaparse.com) (CSV) et [`read-excel-file`](https://www.npmjs.com/package/read-excel-file) (`.xlsx`) |
 | Langage | TypeScript |
 
@@ -44,11 +47,19 @@ app/
     actions.ts               Server Actions : création, modification, suppression, import
   auth/                      Connexion, inscription, mot de passe oublié (issus du starter)
   protected/                 Page post-connexion du starter, redirige vers /applications
+  page.tsx                   La page d'accueil redirige vers /applications
 components/                  Formulaires, listes et composants shadcn/ui (components/ui)
 lib/
   supabase/                  Clients Supabase pour le serveur, le navigateur et le proxy
   tracker.ts                 Types partagés, statuts, formatage des dates
   import.ts                  Lecture et vérification des fichiers CSV / Excel
+  auth-errors.ts             Traduction des erreurs renvoyées par Supabase Auth
+i18n/
+  config.ts                  Langues disponibles, langue par défaut, nom du cookie
+  request.ts                 Choix de la langue à chaque requête (cookie, puis navigateur)
+  actions.ts                 Enregistre la langue choisie dans le sélecteur
+messages/
+  fr.json, en.json           Tous les textes de l'interface, un fichier par langue
 proxy.ts                     Rafraîchit la session et renvoie les visiteurs non connectés vers /auth/login
 supabase/
   migrations/                Scripts SQL de mise en place de la base (à exécuter dans l'ordre)
@@ -139,6 +150,35 @@ npm run dev
 Ouvrez [http://localhost:3000/auth/sign-up](http://localhost:3000/auth/sign-up), créez un compte,
 confirmez-le depuis l'e-mail reçu, puis connectez-vous. Vous arrivez sur la page **Applications**.
 
+## Langues et traductions
+
+L'interface est disponible en **français** (langue par défaut) et en **anglais**. La langue est choisie ainsi :
+
+1. celle sélectionnée dans le sélecteur de langue (mémorisée un an dans le cookie `NEXT_LOCALE`) ;
+2. sinon, la langue préférée du navigateur ;
+3. sinon, le français.
+
+Tous les textes se trouvent dans `messages/fr.json` et `messages/en.json`, regroupés par écran
+(`applications`, `tasks`, `import`, `auth`…). Les messages utilisent le format ICU, par exemple
+`{count, plural, one {# tâche importée} other {# tâches importées}}` pour les pluriels.
+
+Ce qui n'est **pas** traduit, volontairement : les valeurs enregistrées en base (statuts `applied`, `offered`…),
+les noms de colonnes des fichiers d'import, et le contenu saisi par les utilisateurs.
+
+### Ajouter une langue
+
+1. Copiez `messages/en.json` vers `messages/<code>.json` (par exemple `messages/es.json`) et traduisez les valeurs,
+   sans toucher aux clés ni aux variables entre accolades (`{count}`, `{company}`…).
+2. Dans `i18n/config.ts`, ajoutez le code dans `locales` et son nom dans `localeNames` :
+   ```ts
+   export const locales = ["fr", "en", "es"] as const;
+   export const localeNames = { fr: "Français", en: "English", es: "Español" };
+   ```
+3. Redémarrez `npm run dev`. La langue apparaît dans le sélecteur.
+
+Les deux fichiers doivent avoir exactement les mêmes clés : une clé manquante s'affiche telle quelle
+(par exemple `applications.title`) et une erreur apparaît dans la console.
+
 ## Importer des données
 
 Sur la page **Import**, importez un fichier `.csv` ou `.xlsx` (première feuille uniquement, 2 Mo et 500 lignes maximum) avec une ligne d'en-tête.
@@ -172,4 +212,5 @@ L'import ne détecte pas les doublons : importer deux fois le même fichier cré
 | `permission denied for table applications` | La migration `002_grant_table_access.sql` manque. Exécutez-la. |
 | `column applications.updated_at does not exist` (lors du tri par modification) | Exécutez la migration `004_applications_updated_at.sql`. |
 | `Forbidden use of secret API key in browser` | `.env.local` contient la clé secrète. Remplacez-la par la clé publishable et relancez `npm run dev`. |
+| Un texte s'affiche sous la forme `section.cle` | La clé manque dans `messages/<langue>.json`. Ajoutez-la. |
 | Les modifications de `.env.local` sont sans effet | Relancez `npm run dev` : les variables d'environnement ne sont lues qu'au démarrage. |

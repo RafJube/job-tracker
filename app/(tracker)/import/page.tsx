@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ImportForm } from "@/components/import-form";
 import { importApplications, importTasks } from "../actions";
 import { STATUSES } from "@/lib/tracker";
@@ -15,42 +16,48 @@ function Columns({ rows }: { rows: [string, string][] }) {
 }
 
 export default function ImportPage() {
+  const t = useTranslations("import");
+
+  // Column names stay in English in every language: they must match the file headers.
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Import</h1>
-        <p className="text-sm text-muted-foreground">
-          Upload a .csv or .xlsx file with a header row (for Excel, the first sheet is used).
-          If any row has a problem, nothing is imported and the problems are listed.
-        </p>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Applications</h2>
+        <h2 className="text-xl font-semibold">{t("applicationsTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("columnsIntro")}</p>
         <Columns
           rows={[
-            ["company", "required"],
-            ["position", "required"],
-            ["status", `one of ${STATUSES.join(", ")} (empty = applied)`],
-            ["application_date", "YYYY-MM-DD, optional"],
-            ["notes", "optional"],
+            ["company", t("colRequired")],
+            ["position", t("colRequired")],
+            ["status", t("colStatus", { values: STATUSES.join(", ") })],
+            ["application_date", t("colDate")],
+            ["notes", t("colOptional")],
           ]}
         />
-        <ImportForm id="applications-file" action={importApplications} submitLabel="Import applications" />
+        <ImportForm
+          id="applications-file"
+          action={importApplications}
+          submitLabel={t("importApplications")}
+        />
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Tasks</h2>
+        <h2 className="text-xl font-semibold">{t("tasksTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("columnsIntro")}</p>
         <Columns
           rows={[
-            ["company", "required — with position, must match one of your applications"],
-            ["position", "required"],
-            ["title", "required"],
-            ["due_date", "YYYY-MM-DD, optional"],
-            ["done", "true/false, yes/no or 1/0 (empty = not done)"],
+            ["company", t("colCompanyTask")],
+            ["position", t("colRequired")],
+            ["title", t("colRequired")],
+            ["due_date", t("colDate")],
+            ["done", t("colDone")],
           ]}
         />
-        <ImportForm id="tasks-file" action={importTasks} submitLabel="Import tasks" />
+        <ImportForm id="tasks-file" action={importTasks} submitLabel={t("importTasks")} />
       </section>
     </>
   );

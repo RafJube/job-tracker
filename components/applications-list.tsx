@@ -8,11 +8,15 @@ import { FormMessage } from "@/components/form-message";
 import { StatusBadge } from "@/components/status-badge";
 import { deleteApplications } from "@/app/(tracker)/actions";
 import { formatDate, initialFormState, type Application } from "@/lib/tracker";
+import { useLocale, useTranslations } from "next-intl";
 
 export function ApplicationsList({ applications }: { applications: Application[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [state, setState] = useState(initialFormState);
   const [pending, startTransition] = useTransition();
+  const t = useTranslations("applications");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
 
   // Ignore ids that are no longer in the list (e.g. after a delete).
   const selectedIds = applications.filter((a) => selected.has(a.id)).map((a) => a.id);
@@ -34,8 +38,7 @@ export function ApplicationsList({ applications }: { applications: Application[]
 
   function deleteSelected() {
     const count = selectedIds.length;
-    const message = `Delete ${count} application${count === 1 ? "" : "s"} and all their tasks? This cannot be undone.`;
-    if (!window.confirm(message)) return;
+    if (!window.confirm(t("confirmBulkDelete", { count }))) return;
 
     startTransition(async () => {
       const result = await deleteApplications(selectedIds);
@@ -48,7 +51,7 @@ export function ApplicationsList({ applications }: { applications: Application[]
     return (
       <div className="flex flex-col gap-3">
         <FormMessage state={state} />
-        <p className="text-muted-foreground">No applications yet. Add your first one below.</p>
+        <p className="text-muted-foreground">{t("empty")}</p>
       </div>
     );
   }
@@ -60,9 +63,9 @@ export function ApplicationsList({ applications }: { applications: Application[]
           <Checkbox
             checked={allSelected ? true : someSelected ? "indeterminate" : false}
             onCheckedChange={(checked) => toggleAll(checked === true)}
-            aria-label="Select all applications"
+            aria-label={t("selectAllAria")}
           />
-          {selectedIds.length > 0 ? `${selectedIds.length} selected` : "Select all"}
+          {selectedIds.length > 0 ? t("selectedCount", { count: selectedIds.length }) : t("selectAll")}
         </label>
         <Button
           variant="destructive"
@@ -70,7 +73,7 @@ export function ApplicationsList({ applications }: { applications: Application[]
           disabled={selectedIds.length === 0 || pending}
           onClick={deleteSelected}
         >
-          {pending ? "Deleting..." : `Delete selected (${selectedIds.length})`}
+          {pending ? tCommon("deleting") : t("deleteSelected", { count: selectedIds.length })}
         </Button>
       </div>
 
@@ -82,7 +85,7 @@ export function ApplicationsList({ applications }: { applications: Application[]
             <Checkbox
               checked={selected.has(app.id)}
               onCheckedChange={(checked) => toggle(app.id, checked === true)}
-              aria-label={`Select ${app.company} — ${app.position}`}
+              aria-label={t("selectOneAria", { name: `${app.company} — ${app.position}` })}
             />
             <Link
               href={`/applications/${app.id}`}
@@ -94,7 +97,7 @@ export function ApplicationsList({ applications }: { applications: Application[]
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <span className="text-muted-foreground">
-                  Applied {formatDate(app.application_date)}
+                  {t("appliedOn", { date: formatDate(app.application_date, locale) })}
                 </span>
                 <StatusBadge status={app.status} />
               </div>

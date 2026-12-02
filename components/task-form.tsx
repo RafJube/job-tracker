@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormMessage } from "@/components/form-message";
 import { initialFormState, type FormState, type Task } from "@/lib/tracker";
+import { useTranslations } from "next-intl";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -16,12 +17,14 @@ type Props = {
 export function TaskForm({ action, task, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const idPrefix = task?.id ?? "new-task";
+  const t = useTranslations("taskForm");
+  const tCommon = useTranslations("common");
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-title`}>Title</Label>
+          <Label htmlFor={`${idPrefix}-title`}>{t("title")}</Label>
           <Input
             id={`${idPrefix}-title`}
             name="title"
@@ -30,7 +33,7 @@ export function TaskForm({ action, task, submitLabel }: Props) {
           />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-due`}>Due date</Label>
+          <Label htmlFor={`${idPrefix}-due`}>{t("dueDate")}</Label>
           <Input
             id={`${idPrefix}-due`}
             name="due_date"
@@ -41,7 +44,7 @@ export function TaskForm({ action, task, submitLabel }: Props) {
       </div>
       <FormMessage state={state} />
       <Button type="submit" size="sm" disabled={pending} className="self-start">
-        {pending ? "Saving..." : submitLabel}
+        {pending ? tCommon("saving") : submitLabel}
       </Button>
     </form>
   );

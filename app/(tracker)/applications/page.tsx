@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ApplicationForm } from "@/components/application-form";
 import { FormMessage } from "@/components/form-message";
@@ -10,10 +12,11 @@ import { cn } from "@/lib/utils";
 
 type SearchParams = Promise<{ deleted?: string; sort?: string }>;
 
+// labelKey refers to a message in the "applications" section of messages/<language>.json.
 const SORTS = {
-  name: { label: "Name (A–Z)", column: "company", ascending: true },
-  created: { label: "Created (newest)", column: "created_at", ascending: false },
-  updated: { label: "Updated (newest)", column: "updated_at", ascending: false },
+  name: { labelKey: "sortName", column: "company", ascending: true },
+  created: { labelKey: "sortCreated", column: "created_at", ascending: false },
+  updated: { labelKey: "sortUpdated", column: "updated_at", ascending: false },
 } as const;
 type SortKey = keyof typeof SORTS;
 const DEFAULT_SORT: SortKey = "created";
@@ -23,9 +26,10 @@ function toSortKey(value: string | undefined): SortKey {
 }
 
 function SortBar({ active }: { active: SortKey }) {
+  const t = useTranslations("applications");
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Sort by:</span>
+      <span className="text-muted-foreground">{t("sortBy")}</span>
       {(Object.keys(SORTS) as SortKey[]).map((key) => (
         <Link
           key={key}
@@ -36,7 +40,7 @@ function SortBar({ active }: { active: SortKey }) {
             key === active ? "bg-foreground text-background" : "hover:bg-accent",
           )}
         >
-          {SORTS[key].label}
+          {t(SORTS[key].labelKey)}
         </Link>
       ))}
     </div>
@@ -46,7 +50,8 @@ function SortBar({ active }: { active: SortKey }) {
 async function DeletedNotice({ searchParams }: { searchParams: SearchParams }) {
   const { deleted } = await searchParams;
   if (!deleted) return null;
-  return <FormMessage state={{ status: "success", message: "Application deleted." }} />;
+  const t = await getTranslations("applications");
+  return <FormMessage state={{ status: "success", message: t("deleted") }} />;
 }
 
 async function SortedApplications({ searchParams }: { searchParams: SearchParams }) {
@@ -63,9 +68,10 @@ async function SortedApplications({ searchParams }: { searchParams: SearchParams
     .order("created_at", { ascending: false });
 
   if (error) {
+    const t = await getTranslations("applications");
     return (
       <FormMessage
-        state={{ status: "error", message: `Could not load applications: ${error.message}` }}
+        state={{ status: "error", message: t("loadError", { message: error.message }) }}
       />
     );
   }
@@ -81,20 +87,23 @@ async function SortedApplications({ searchParams }: { searchParams: SearchParams
 }
 
 export default function ApplicationsPage({ searchParams }: { searchParams: SearchParams }) {
+  const t = useTranslations("applications");
+  const tCommon = useTranslations("common");
+
   return (
     <>
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold">Applications</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <Suspense>
           <DeletedNotice searchParams={searchParams} />
         </Suspense>
-        <Suspense fallback={<p className="text-muted-foreground">Loading...</p>}>
+        <Suspense fallback={<p className="text-muted-foreground">{tCommon("loading")}</p>}>
           <SortedApplications searchParams={searchParams} />
         </Suspense>
       </section>
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Add an application</h2>
-        <ApplicationForm action={createApplication} submitLabel="Add application" />
+        <h2 className="text-xl font-semibold">{t("addTitle")}</h2>
+        <ApplicationForm action={createApplication} submitLabel={t("addSubmit")} />
       </section>
     </>
   );

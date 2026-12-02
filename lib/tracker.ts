@@ -7,14 +7,6 @@ export const STATUSES = [
 ] as const;
 export type Status = (typeof STATUSES)[number];
 
-export const STATUS_LABELS: Record<Status, string> = {
-  applied: "Applied",
-  interviewing: "Interviewing",
-  offered: "Offered",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-};
-
 export type Application = {
   id: string;
   company: string;
@@ -43,10 +35,11 @@ export type FormState = {
 
 export const initialFormState: FormState = { status: "idle", message: "" };
 
-export function formatDate(value: string | null) {
+/** Formats a YYYY-MM-DD date for the given language, e.g. "5 déc. 2026" / "5 Dec 2026". */
+export function formatDate(value: string | null, locale: string) {
   if (!value) return "—";
   // Dates are stored as YYYY-MM-DD; parse as UTC so the day never shifts.
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString(locale, {
     timeZone: "UTC",
     day: "numeric",
     month: "short",

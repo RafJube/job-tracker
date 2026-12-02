@@ -9,11 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/form-message";
 import {
   STATUSES,
-  STATUS_LABELS,
   initialFormState,
   type Application,
   type FormState,
 } from "@/lib/tracker";
+import { useTranslations } from "next-intl";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -23,20 +23,23 @@ type Props = {
 
 export function ApplicationForm({ action, application, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
+  const t = useTranslations("applicationForm");
+  const tStatus = useTranslations("status");
+  const tCommon = useTranslations("common");
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
-          <Label htmlFor="company">Company</Label>
+          <Label htmlFor="company">{t("company")}</Label>
           <Input id="company" name="company" required defaultValue={application?.company} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="position">Position</Label>
+          <Label htmlFor="position">{t("position")}</Label>
           <Input id="position" name="position" required defaultValue={application?.position} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="status">Status</Label>
+          <Label htmlFor="status">{t("status")}</Label>
           {/* key: remount when the saved status changes, so React's post-submit
               form reset shows the saved value instead of the first one. */}
           <Select
@@ -47,13 +50,13 @@ export function ApplicationForm({ action, application, submitLabel }: Props) {
           >
             {STATUSES.map((status) => (
               <option key={status} value={status}>
-                {STATUS_LABELS[status]}
+                {tStatus(status)}
               </option>
             ))}
           </Select>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="application_date">Application date</Label>
+          <Label htmlFor="application_date">{t("applicationDate")}</Label>
           <Input
             id="application_date"
             name="application_date"
@@ -63,12 +66,12 @@ export function ApplicationForm({ action, application, submitLabel }: Props) {
         </div>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="notes">Notes</Label>
+        <Label htmlFor="notes">{t("notes")}</Label>
         <Textarea id="notes" name="notes" defaultValue={application?.notes ?? ""} />
       </div>
       <FormMessage state={state} />
       <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Saving..." : submitLabel}
+        {pending ? tCommon("saving") : submitLabel}
       </Button>
     </form>
   );

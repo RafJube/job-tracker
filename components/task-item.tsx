@@ -10,6 +10,7 @@ import { TaskForm } from "@/components/task-form";
 import { deleteTask, setTaskDone, updateTask } from "@/app/(tracker)/actions";
 import { formatDate, initialFormState, type Task } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
 
 type Props = {
   task: Task;
@@ -20,6 +21,9 @@ export function TaskItem({ task, application }: Props) {
   const [editing, setEditing] = useState(false);
   const [toggleState, setToggleState] = useState(initialFormState);
   const [pending, startTransition] = useTransition();
+  const t = useTranslations("task");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
 
   function toggle(done: boolean) {
     startTransition(async () => {
@@ -37,7 +41,7 @@ export function TaskItem({ task, application }: Props) {
           disabled={pending}
           onCheckedChange={(checked) => toggle(checked === true)}
           className="mt-1"
-          aria-label={task.done ? "Mark as not done" : "Mark as done"}
+          aria-label={t(task.done ? "markNotDone" : "markDone")}
         />
         <div className="flex-1">
           <label
@@ -47,7 +51,7 @@ export function TaskItem({ task, application }: Props) {
             {task.title}
           </label>
           <p className="text-sm text-muted-foreground">
-            Due {formatDate(task.due_date)}
+            {t("due", { date: formatDate(task.due_date, locale) })}
             {application && (
               <>
                 {" · "}
@@ -60,11 +64,11 @@ export function TaskItem({ task, application }: Props) {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing((v) => !v)}>
-            {editing ? "Close" : "Edit"}
+            {editing ? tCommon("close") : tCommon("edit")}
           </Button>
           <DeleteButton
             action={deleteTask.bind(null, task.id)}
-            confirmText={`Delete the task "${task.title}"?`}
+            confirmText={t("confirmDelete", { title: task.title })}
           />
         </div>
       </div>
@@ -73,7 +77,7 @@ export function TaskItem({ task, application }: Props) {
         <TaskForm
           action={updateTask.bind(null, task.id)}
           task={task}
-          submitLabel="Save task"
+          submitLabel={t("save")}
         />
       )}
     </li>
